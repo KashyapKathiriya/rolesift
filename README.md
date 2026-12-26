@@ -41,14 +41,20 @@ After changing an API route, run `pnpm gen:client` and commit the result. CI fai
 
 Do these in order. Each service has a free plan, and none of the steps needs code changes.
 
-1. **Database ([Neon](https://console.neon.tech)).** Create a project with Postgres 16 or newer. In the connect dialog turn on connection pooling and copy the string. It looks like `postgres://user:pass@ep-name-pooler.region.aws.neon.tech/dbname?sslmode=require`.
+1. **Database ([Neon](https://console.neon.tech)).** Create a project with Postgres 16 or newer in AWS Singapore, the region `render.yaml` uses. Press Connect, keep connection pooling on and copy the whole string. It looks like `postgresql://user:pass@ep-name-pooler.region.aws.neon.tech/dbname?sslmode=require`.
 2. **First ingest (GitHub).** In this repository go to Settings, Secrets and variables, Actions, and add `DATABASE_URL` with that string. Then open Actions, Ingest, Run workflow. It creates the schema and loads every board. The log ends with a line such as `{"added":7624,...,"failed":0}`.
-3. **API ([Render](https://dashboard.render.com/blueprints)).** New Blueprint Instance, pick this repository. Render reads `render.yaml`. Set `DATABASE_URL` to the same string. Leave `WEB_ORIGIN` and the Telegram values empty for now. When it is live, `https://YOUR-API.onrender.com/health` returns `{"ok":true}`.
+3. **API ([Render](https://dashboard.render.com/blueprints)).** Choose New, Blueprint, pick this repository. Render reads `render.yaml`. Set `DATABASE_URL` to the same string. Leave `WEB_ORIGIN` and the Telegram values empty for now. When it is live, `https://YOUR-API.onrender.com/health` returns `{"ok":true}`.
 4. **Frontend ([Vercel](https://vercel.com/new)).** Import the repository. Set Root Directory to `apps/web` and add the environment variable `API_URL` = `https://YOUR-API.onrender.com` (no trailing slash). Deploy.
 5. **Connect the two.** On Render set `WEB_ORIGIN` to the Vercel address, exactly, with `https://` and no trailing slash. Without it, sign-in and saving return 403.
 6. **Check.** Open the Vercel address. The first load can take a minute while the API wakes. Create an account, save a role, and see it under Tracker.
 
 `API_URL` is read at build time, so redeploy on Vercel if you change it.
+
+### The sleeping API
+
+Render's free service stops after 15 idle minutes and takes about a minute to start again. To avoid that, have a free pinger such as [cron-job.org](https://cron-job.org) request `https://YOUR-API.onrender.com/ping` every 10 minutes.
+
+Use `/ping`, not `/health`. `/health` queries the database, and a Neon database that never idles would use up its free compute hours before the month ends. Render's free instance hours cover only one service kept awake per workspace.
 
 ### Telegram alerts (optional)
 
