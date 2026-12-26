@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { State } from '@/components/State';
 import { api, unwrap, useLoad } from '@/lib/api';
+import { resetSaved } from '@/lib/saved';
 
 export default function Account() {
   const state = useLoad('account', async () => {
@@ -13,11 +15,12 @@ export default function Account() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const act = async (work: () => Promise<unknown>) => {
     setBusy(true);
     setMessage('');
-    try { await work(); } catch (e) { setMessage((e as Error).message); }
+    try { await work(); resetSaved(); } catch (e) { setMessage((e as Error).message); }
     setBusy(false);
   };
 
@@ -26,49 +29,82 @@ export default function Account() {
 
   if (!user || !profile) {
     return (
-      <form className="panel narrow" onSubmit={(e) => {
-        e.preventDefault();
-        const data = new FormData(e.currentTarget);
-        const body = { email: String(data.get('email')), password: String(data.get('password')) };
-        void act(async () => {
-          await unwrap(api.POST(mode === 'login' ? '/v1/auth/login' : '/v1/auth/register', { body }));
-          state.reload();
-        });
-      }}>
-        <h1>{mode === 'login' ? 'Sign in' : 'Create an account'}</h1>
-        <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-        <label>Password<input name="password" type="password" required minLength={10} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
-        <button disabled={busy}>{mode === 'login' ? 'Sign in' : 'Create account'}</button>
-        <p className="state error" role="alert">{message}</p>
-        <button type="button" className="quiet" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage(''); }}>
-          {mode === 'login' ? 'Create an account instead' : 'Sign in instead'}
-        </button>
-      </form>
+      <div className="auth">
+        <section>
+          <h1>Let new matches find you.</h1>
+          <ul>
+            <li><Icon name="check" /> Your profile is saved and checked against new roles every hour</li>
+            <li><Icon name="check" /> A private feed, or Telegram messages, for roles above your score</li>
+            <li><Icon name="check" /> A board for saved and applied roles, with notes</li>
+          </ul>
+          <p className="hint">Searching and matching work without an account.</p>
+        </section>
+        <form className="panel card" onSubmit={(e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const body = { email: String(data.get('email')), password: String(data.get('password')) };
+          void act(async () => {
+            await unwrap(api.POST(mode === 'login' ? '/v1/auth/login' : '/v1/auth/register', { body }));
+            state.reload();
+          });
+        }}>
+          <h2>{mode === 'login' ? 'Sign in' : 'Create an account'}</h2>
+          <label>Email<input name="email" type="email" required autoComplete="email" /></label>
+          <label>Password<input name="password" type="password" required minLength={10} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
+            {mode === 'register' && <small>At least 10 characters</small>}
+          </label>
+          <button className="button block" disabled={busy}>{mode === 'login' ? 'Sign in' : 'Create account'}</button>
+          {message && <p className="notice bad" role="alert">{message}</p>}
+          <button type="button" className="link" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage(''); }}>
+            {mode === 'login' ? 'Create an account instead' : 'Sign in instead'}
+          </button>
+        </form>
+      </div>
     );
   }
 
   const feed = `${window.location.origin}/api${profile.feedPath}`;
   return (
-    <div className="panel narrow">
-      <h1>Account</h1>
-      <p>Signed in as {user.email}</p>
-      <h2>Alerts</h2>
-      <p>New roles scoring {profile.minScore} or higher are added to your private feed after each hourly check. Add it to any feed reader.</p>
-      <input readOnly value={feed} aria-label="Private feed address" onFocus={(e) => e.target.select()} />
-      {profile.telegramAvailable && (profile.telegramLinked
-        ? <button className="quiet" disabled={busy} onClick={() => void act(async () => { await unwrap(api.DELETE('/v1/profile/telegram')); state.reload(); })}>Disconnect Telegram</button>
-        : <button disabled={busy} onClick={() => void act(async () => {
-            const { url } = await unwrap(api.POST('/v1/profile/telegram'));
-            window.location.assign(url);
-          })}>Connect Telegram</button>)}
-      <h2>Session</h2>
-      <button className="quiet" disabled={busy} onClick={() => void act(async () => { await unwrap(api.POST('/v1/auth/logout')); state.reload(); })}>Sign out</button>
-      <button className="danger" disabled={busy} onClick={() => confirming
-        ? void act(async () => { await unwrap(api.DELETE('/v1/me')); setConfirming(false); state.reload(); })
-        : setConfirming(true)}>
-        {confirming ? 'Press again to delete everything' : 'Delete account'}
-      </button>
-      <p className="state error" role="alert">{message}</p>
+    <div className="settings">
+      <div className="title">
+        <h1>Account</h1>
+        <p>Signed in as {user.email}</p>
+      </div>
+      <section className="card">
+        <h2>Private feed</h2>
+        <p>New roles scoring {profile.minScore} or higher are added after each hourly check. Paste this address into any feed reader.</p>
+        <div className="row">
+          <input readOnly value={feed} aria-label="Private feed address" onFocus={(e) => e.target.select()} />
+          <button className="button ghost" onClick={() => void navigator.clipboard.writeText(feed).then(() => setCopied(true), () => setMessage('Copy failed. Select the address and copy it.'))}>
+            <Icon name={copied ? 'check' : 'copy'} /> {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      </section>
+      {profile.telegramAvailable && (
+        <section className="card">
+          <h2>Telegram</h2>
+          <p>{profile.telegramLinked ? 'Connected. Matches arrive as one message per check.' : 'Get the same matches as a message.'}</p>
+          {profile.telegramLinked
+            ? <button className="button ghost" disabled={busy} onClick={() => void act(async () => { await unwrap(api.DELETE('/v1/profile/telegram')); state.reload(); })}>Disconnect</button>
+            : <button className="button" disabled={busy} onClick={() => void act(async () => {
+                const { url } = await unwrap(api.POST('/v1/profile/telegram'));
+                window.location.assign(url);
+              })}>Connect Telegram</button>}
+        </section>
+      )}
+      <section className="card">
+        <h2>Session and data</h2>
+        <p>Deleting the account removes your profile, alerts and tracked applications.</p>
+        <div className="row">
+          <button className="button ghost" disabled={busy} onClick={() => void act(async () => { await unwrap(api.POST('/v1/auth/logout')); state.reload(); })}>Sign out</button>
+          <button className="button danger" disabled={busy} onClick={() => confirming
+            ? void act(async () => { await unwrap(api.DELETE('/v1/me')); setConfirming(false); state.reload(); })
+            : setConfirming(true)}>
+            {confirming ? 'Press again to delete' : 'Delete account'}
+          </button>
+        </div>
+      </section>
+      {message && <p className="notice bad" role="alert">{message}</p>}
     </div>
   );
 }

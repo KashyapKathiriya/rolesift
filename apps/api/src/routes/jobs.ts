@@ -1,6 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { ROLES, SKILLS } from '@rolesift/core';
+import { excerpt, ROLES, SKILLS } from '@rolesift/core';
 import { jobColumns, type JobRow, type Sql } from '@rolesift/db';
 import { listJobs, rankJobs } from '../queries.ts';
 import * as s from '../schemas.ts';
@@ -65,8 +65,7 @@ export const jobRoutes = (sql: Sql): FastifyPluginAsyncZod => async (app) => {
       WHERE j.id = ${request.params.id}`;
     if (!row) return reply.code(404).send({ error: 'No such job' });
     // An excerpt only: the full posting belongs to the company that wrote it.
-    const excerpt = row.description.length > 900 ? `${row.description.slice(0, 900).replace(/\s+\S*$/, '')}...` : row.description;
-    return { ...toJob(row), excerpt };
+    return { ...toJob(row), excerpt: excerpt(row.description) };
   });
 
   app.post('/v1/match', {

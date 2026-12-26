@@ -1,17 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Icon } from '@/components/Icon';
 import { JobItem } from '@/components/JobItem';
 import { Pager, State } from '@/components/State';
 import { api, unwrap, type Job, type Match, type Meta, type Role } from '@/lib/api';
 import { COUNTRIES, ROLE_LABELS } from '@/lib/format';
+import { EMPTY_PROFILE, readProfile, writeProfile, type ProfileForm as Form } from '@/lib/profile';
 
-interface Form {
-  skills: string[]; roles: Role[]; countries: string[]; cities: string; remote: boolean;
-  years: number; exclude: string; minScore: number;
-}
-const EMPTY: Form = { skills: [], roles: ['fullstack'], countries: ['IN'], cities: '', remote: true, years: 1, exclude: '', minScore: 60 };
-const STORE = 'rolesift.profile';
 const SIZE = 20;
 const split = (v: string) => v.split(',').map((s) => s.trim()).filter(Boolean);
 const toggle = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
@@ -21,7 +17,7 @@ const toBody = (f: Form) => ({
 });
 
 export default function Matches() {
-  const [form, setForm] = useState<Form>(EMPTY);
+  const [form, setForm] = useState<Form>(EMPTY_PROFILE);
   const [skill, setSkill] = useState('');
   const [meta, setMeta] = useState<Meta>();
   const [signedIn, setSignedIn] = useState(false);
@@ -30,6 +26,8 @@ export default function Matches() {
   const [results, setResults] = useState<{ total: number; items: { job: Job; match: Match }[] }>();
   const [status, setStatus] = useState({ loading: false, slow: false, error: undefined as string | undefined });
   const [notice, setNotice] = useState('');
+  // Phones only: the form folds away once there are results.
+  const [editing, setEditing] = useState(false);
 
   const run = async (f: Form, p: number) => {
     setStatus({ loading: true, slow: false, error: undefined });
@@ -49,10 +47,7 @@ export default function Matches() {
   useEffect(() => {
     (async () => {
       unwrap(api.GET('/v1/meta')).then(setMeta, () => {});
-      let initial = EMPTY;
-      try {
-        initial = { ...EMPTY, ...JSON.parse(localStorage.getItem(STORE) ?? '{}') };
-      } catch { /* storage blocked or corrupt: start empty */ }
+      let initial = readProfile();
       const { data } = await api.GET('/v1/profile').catch(() => ({ data: undefined }));
       if (data) {
         setSignedIn(true);
@@ -78,7 +73,9 @@ export default function Matches() {
     setForm(next);
     setSkill('');
     setNotice('');
-    try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* not essential */ }
+    writeProfile(next);
+    setEditing(false);
+    window.scrollTo({ top: 0 });
     if (signedIn) {
       try {
         const saved = await unwrap(api.PUT('/v1/profile', { body: { ...toBody(next), minScore: next.minScore } }));
@@ -91,50 +88,70 @@ export default function Matches() {
     void run(next, 1);
   };
 
+  const chip = (on: boolean, label: string, onClick: () => void) => (
+    <button type="button" key={label} className="chip" aria-pressed={on} onClick={onClick}>{label}</button>
+  );
+
   return (
-    <div className="split">
-      <form className="panel" onSubmit={submit}>
-        <h1>Your profile</h1>
-        <label htmlFor="skill">Skills</label>
-        <div className="row">
-          <input id="skill" list="known-skills" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="TypeScript, React"
-            onKeyDown={(e) => { if (e.key === 'Enter' && skill.trim()) { e.preventDefault(); addSkills(skill); } }} />
-          <button type="button" className="quiet" onClick={() => addSkills(skill)}>Add</button>
+    <div className={`split ${results && !editing ? 'folded' : ''}`}>
+      {results && (
+        <button type="button" className="profile-toggle" aria-expanded={editing} onClick={() => setEditing(!editing)}>
+          <Icon name="sliders" />
+          <span><strong>Your profile</strong>{form.skills.length} skills, {form.years} {form.years === 1 ? 'year' : 'years'}</span>
+          <em>{editing ? 'Close' : 'Edit'}</em>
+        </button>
+      )}
+      <form className="panel card" onSubmit={submit}>
+        <h2>Your profile</h2>
+        <div>
+          <label htmlFor="skill">Skills</label>
+          <div className="row">
+            <input id="skill" list="known-skills" value={skill} onChange={(e) => setSkill(e.target.value)} placeholder="Add a skill"
+              onKeyDown={(e) => { if (e.key === 'Enter' && skill.trim()) { e.preventDefault(); addSkills(skill); } }} />
+            <button type="button" className="button ghost" onClick={() => addSkills(skill)}>Add</button>
+          </div>
+          <datalist id="known-skills">{meta?.skills.map((s) => <option key={s} value={s} />)}</datalist>
+          {form.skills.length > 0 && (
+            <ul className="skills removable">
+              {form.skills.map((s) => (
+                <li key={s}><button type="button" aria-label={`Remove ${s}`} onClick={() => setForm({ ...form, skills: form.skills.filter((x) => x !== s) })}>{s}<Icon name="close" size={11} /></button></li>
+              ))}
+            </ul>
+          )}
         </div>
-        <datalist id="known-skills">{meta?.skills.map((s) => <option key={s} value={s} />)}</datalist>
-        <ul className="skills removable">
-          {form.skills.map((s) => (
-            <li key={s}><button type="button" aria-label={`Remove ${s}`} onClick={() => setForm({ ...form, skills: form.skills.filter((x) => x !== s) })}>{s} ×</button></li>
-          ))}
-        </ul>
         <fieldset>
           <legend>Roles</legend>
-          {(meta?.roles ?? form.roles).filter((r) => r !== 'other').map((r) => (
-            <label key={r} className="check"><input type="checkbox" checked={form.roles.includes(r)} onChange={() => setForm({ ...form, roles: toggle(form.roles, r) })} /> {ROLE_LABELS[r]}</label>
-          ))}
+          {(meta?.roles ?? form.roles).filter((r) => r !== 'other').map((r) =>
+            chip(form.roles.includes(r), ROLE_LABELS[r]!, () => setForm({ ...form, roles: toggle(form.roles, r) })))}
         </fieldset>
         <fieldset>
-          <legend>Countries you can work from</legend>
-          {COUNTRIES.map(([code, name]) => (
-            <label key={code} className="check"><input type="checkbox" checked={form.countries.includes(code)} onChange={() => setForm({ ...form, countries: toggle(form.countries, code) })} /> {name}</label>
-          ))}
+          <legend>Where you can work from</legend>
+          {COUNTRIES.map(([code, name]) =>
+            chip(form.countries.includes(code), name, () => setForm({ ...form, countries: toggle(form.countries, code) })))}
         </fieldset>
-        <label className="check"><input type="checkbox" checked={form.remote} onChange={(e) => setForm({ ...form, remote: e.target.checked })} /> Include remote roles</label>
-        <label>Cities for office or hybrid roles<input value={form.cities} onChange={(e) => setForm({ ...form, cities: e.target.value })} placeholder="Any" /></label>
-        <label>Years of experience<input type="number" min={0} max={50} step={0.5} value={form.years} onChange={(e) => setForm({ ...form, years: Number(e.target.value) })} /></label>
+        <label className="switch"><input type="checkbox" checked={form.remote} onChange={(e) => setForm({ ...form, remote: e.target.checked })} /> Include remote roles</label>
+        <div className="pair">
+          <label>Years of experience<input type="number" min={0} max={50} step="any" value={form.years} onChange={(e) => setForm({ ...form, years: Number(e.target.value) })} /></label>
+          {signedIn && (
+            <label>Alert from score<input type="number" min={0} max={100} value={form.minScore} onChange={(e) => setForm({ ...form, minScore: Number(e.target.value) })} /></label>
+          )}
+        </div>
+        <label>Office cities<input value={form.cities} onChange={(e) => setForm({ ...form, cities: e.target.value })} placeholder="Any city" /></label>
         <label>Skip titles containing<input value={form.exclude} onChange={(e) => setForm({ ...form, exclude: e.target.value })} placeholder="manager, staff" /></label>
-        {signedIn && (
-          <label>Alert me at this score or higher<input type="number" min={0} max={100} value={form.minScore} onChange={(e) => setForm({ ...form, minScore: Number(e.target.value) })} /></label>
-        )}
-        <button disabled={!ready}>{signedIn ? 'Save and match' : 'Match'}</button>
-        <p className="note" role="status">{notice || (ready && !signedIn ? 'Kept in this browser only. Sign in to save it and get alerts.' : '')}</p>
+        <button className="button block" disabled={!ready}>{signedIn ? 'Save and match' : 'Show my matches'}</button>
+        <p className="hint" role="status">{notice || (ready && !signedIn ? 'Kept in this browser only. Sign in to save it and get alerts.' : '')}</p>
       </form>
-      <section>
-        <State {...status} />
-        {!results && !status.loading && !status.error && <p className="state">Add your skills and press Match to rank current openings.</p>}
+      <section className="results">
+        <div className="title">
+          <h1>Your matches</h1>
+          {results && <p>{results.total.toLocaleString('en')} {results.total === 1 ? 'role' : 'roles'} you can apply for, best first</p>}
+        </div>
+        <State {...status} loading={status.loading && !results} />
+        {!results && !status.loading && !status.error && (
+          <div className="empty"><h2>Tell it what you know</h2><p>Add a few skills and press Show my matches. Each result explains its score.</p></div>
+        )}
         {results && (
           <>
-            <h2 className="count">{results.total.toLocaleString('en')} {results.total === 1 ? 'role' : 'roles'} you can apply for, best first</h2>
             <ul className="jobs" aria-busy={status.loading}>{results.items.map(({ job, match }) => <JobItem key={job.id} job={job} match={match} />)}</ul>
             <Pager page={page} total={results.total} size={SIZE} go={(p) => void run(form, p)} />
           </>

@@ -1,8 +1,10 @@
-import '@fontsource-variable/roboto';
+import '@fontsource-variable/geist';
 import '@fontsource-variable/fira-code';
 import './globals.css';
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Mark } from '@/components/Icon';
+import { Nav } from '@/components/Nav';
 import type { ReactNode } from 'react';
 
 export const metadata: Metadata = {
@@ -15,16 +17,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <header>
-          <Link href="/" className="brand">Rolesift</Link>
-          <nav>
-            <Link href="/">Jobs</Link>
-            <Link href="/matches">Matches</Link>
-            <Link href="/tracker">Tracker</Link>
-            <Link href="/account">Account</Link>
-          </nav>
+          <div className="wrap">
+            <Link href="/" className="brand"><Mark /> Rolesift</Link>
+            <Nav />
+          </div>
         </header>
-        <main>{children}</main>
-        <footer>
+        <main className="wrap">{children}</main>
+        <footer className="wrap">
           Openings are read from the public Greenhouse, Lever and Ashby job boards of each company. Apply links go to the company&apos;s own page.
         </footer>
       </body>

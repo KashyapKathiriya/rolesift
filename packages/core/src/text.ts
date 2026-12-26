@@ -13,6 +13,21 @@ export function decodeEntities(input: string): string {
   });
 }
 
+// A short line that introduces the part about the job itself.
+const ROLE_HEADING = /^(?:(?:about (?:the|this) (?:role|job|position|opportunity))|the (?:role|opportunity)|role (?:overview|summary|description)|job (?:description|summary)|what (?:you['’]?ll|you will) (?:do|be doing|work on)|(?:key )?responsibilities|your (?:role|responsibilities|impact)|position (?:overview|summary))\b[^.\n]{0,40}$/im;
+
+/**
+ * A preview of a description that starts at the role itself when the posting has
+ * a recognisable heading, skipping the company introduction most of them open with.
+ */
+export function excerpt(description: string, max = 1100): string {
+  const heading = ROLE_HEADING.exec(description);
+  // A heading with almost nothing after it is a table of contents or a footer.
+  const from = heading && description.length - heading.index > 300 ? heading.index : 0;
+  const text = description.slice(from);
+  return text.length > max ? `${text.slice(0, max).replace(/\s+\S*$/, '')}...` : text;
+}
+
 /**
  * Reduces a job description to plain text. The result is only ever rendered
  * as text, never as HTML, so this does not need to be a sanitiser.

@@ -63,7 +63,7 @@ importers:
       '@fontsource-variable/fira-code':
         specifier: ^6.0.0
         version: 6.0.0
-      '@fontsource-variable/roboto':
+      '@fontsource-variable/geist':
         specifier: ^6.0.0
         version: 6.0.0
       next:
@@ -327,8 +327,8 @@ packages:
   '@fontsource-variable/fira-code@6.0.0':
     resolution: {integrity: sha512-6yS7zdMQs6fr6b9WijMYj0nm2c0T9diKzkVU+7L2xfdfcqHp31IE2tnjU2Tqu1fK84WUYFs9xDQ/tTWH//tKsA==}
 
-  '@fontsource-variable/roboto@6.0.0':
-    resolution: {integrity: sha512-KKscBNuX0itgSTeVntf+K6+3QdMtQxjkug11+aELafK9P4H/+XmuabRoegz4kv2SEPbMKAAiHO599yQfQi8Frg==}
+  '@fontsource-variable/geist@6.0.0':
+    resolution: {integrity: sha512-c4kbxQHB3wrKnYqGk1TiaSLDe6UifVRBAEGjAYRHBBqNdTQDjC2CMbC7YWqkvpXh04NjxXfNAV1/8SoQZ0gQQg==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1510,7 +1510,7 @@ snapshots:
 
   '@fontsource-variable/fira-code@6.0.0': {}
 
-  '@fontsource-variable/roboto@6.0.0': {}
+  '@fontsource-variable/geist@6.0.0': {}
 
   '@img/colour@1.1.0':
     optional: true

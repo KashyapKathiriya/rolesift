@@ -39,17 +39,30 @@ After changing an API route, run `pnpm gen:client` and commit the result. CI fai
 
 ## Deploy on free tiers
 
-1. **Database (Neon).** Create a project and copy the pooled connection string.
-2. **API (Render).** New Blueprint from this repository. Set `DATABASE_URL` and `WEB_ORIGIN` (the frontend's address).
-3. **Frontend (Vercel).** Import the repository with root directory `apps/web`. Set `API_URL` to the Render address.
-4. **Ingestion (GitHub Actions).** Add `DATABASE_URL` as a repository secret, then run the Ingest workflow once by hand.
-5. **Telegram, optional.** Create a bot with BotFather. Set the three `TELEGRAM_*` variables on Render and `TELEGRAM_BOT_TOKEN` as a repository secret, then register the webhook:
+Do these in order. Each service has a free plan, and none of the steps needs code changes.
+
+1. **Database ([Neon](https://console.neon.tech)).** Create a project with Postgres 16 or newer. In the connect dialog turn on connection pooling and copy the string. It looks like `postgres://user:pass@ep-name-pooler.region.aws.neon.tech/dbname?sslmode=require`.
+2. **First ingest (GitHub).** In this repository go to Settings, Secrets and variables, Actions, and add `DATABASE_URL` with that string. Then open Actions, Ingest, Run workflow. It creates the schema and loads every board. The log ends with a line such as `{"added":7624,...,"failed":0}`.
+3. **API ([Render](https://dashboard.render.com/blueprints)).** New Blueprint Instance, pick this repository. Render reads `render.yaml`. Set `DATABASE_URL` to the same string. Leave `WEB_ORIGIN` and the Telegram values empty for now. When it is live, `https://YOUR-API.onrender.com/health` returns `{"ok":true}`.
+4. **Frontend ([Vercel](https://vercel.com/new)).** Import the repository. Set Root Directory to `apps/web` and add the environment variable `API_URL` = `https://YOUR-API.onrender.com` (no trailing slash). Deploy.
+5. **Connect the two.** On Render set `WEB_ORIGIN` to the Vercel address, exactly, with `https://` and no trailing slash. Without it, sign-in and saving return 403.
+6. **Check.** Open the Vercel address. The first load can take a minute while the API wakes. Create an account, save a role, and see it under Tracker.
+
+`API_URL` is read at build time, so redeploy on Vercel if you change it.
+
+### Telegram alerts (optional)
+
+Create a bot with [BotFather](https://t.me/BotFather). On Render set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME` (without `@`) and `TELEGRAM_WEBHOOK_SECRET` (any long random string of letters and digits). Add `TELEGRAM_BOT_TOKEN` as a repository secret too. Then register the webhook once:
 
 ```bash
 curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
   -d url=https://YOUR-API.onrender.com/v1/telegram/webhook \
   -d secret_token="$TELEGRAM_WEBHOOK_SECRET"
 ```
+
+### Keeping it running
+
+GitHub turns scheduled workflows off after 60 days with no repository activity. If the "last checked" date on the home page stops moving, re-enable Ingest under Actions.
 
 ## Adding a company
 

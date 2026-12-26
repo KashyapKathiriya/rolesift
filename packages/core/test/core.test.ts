@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  baseTitle, canonicalSkills, classifyRole, classifySeniority, eligibility, extractMinYears,
+  baseTitle, canonicalSkills, classifyRole, excerpt, classifySeniority, eligibility, extractMinYears,
   extractSkills, htmlToText, parsePlace, scoreJob, type MatchInput, type Profile,
 } from '../src/index.ts';
 
@@ -9,6 +9,11 @@ const me: Profile = { skills: ['TypeScript', 'React', 'Node.js', 'PostgreSQL'], 
 describe('text and skills', () => {
   it('decodes escaped HTML', () => {
     expect(htmlToText('<p>A &amp; B</p><ul><li>C&#39;s</li></ul>')).toBe("A & B\n\n- C's");
+  });
+  it('starts the excerpt at the role, not the company pitch', () => {
+    const body = `About us\nWe are great.\nWhat you'll do\n${'Build things. '.repeat(40)}`;
+    expect(excerpt(body).startsWith("What you'll do")).toBe(true);
+    expect(excerpt('No headings here.')).toBe('No headings here.');
   });
   it('finds skills without false positives from English words', () => {
     expect(extractSkills('We go to market fast and react to feedback. Join the rest of us.')).toEqual([]);
