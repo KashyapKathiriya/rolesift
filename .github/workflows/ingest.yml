@@ -1,0 +1,32 @@
+name: Ingest
+on:
+  schedule:
+    # Off the hour, when GitHub's scheduler is less busy.
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ingest
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+    steps:
+      - name: Skip until a database is configured
+        if: env.DATABASE_URL == ''
+        run: echo "Add the DATABASE_URL secret to enable ingestion."
+      - uses: actions/checkout@v5
+        if: env.DATABASE_URL != ''
+      - uses: pnpm/action-setup@v4
+        if: env.DATABASE_URL != ''
+      - uses: actions/setup-node@v5
+        if: env.DATABASE_URL != ''
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+        if: env.DATABASE_URL != ''
+      - run: pnpm ingest
+        if: env.DATABASE_URL != ''

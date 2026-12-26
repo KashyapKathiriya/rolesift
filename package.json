@@ -1,0 +1,24 @@
+{
+  "name": "rolesift",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run --no-file-parallelism",
+    "migrate": "pnpm --filter @rolesift/db migrate",
+    "ingest": "pnpm --filter @rolesift/worker ingest",
+    "dev:api": "pnpm --filter @rolesift/api dev",
+    "dev:web": "pnpm --filter @rolesift/web dev",
+    "gen:client": "pnpm --filter @rolesift/api openapi && pnpm --filter @rolesift/web gen"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

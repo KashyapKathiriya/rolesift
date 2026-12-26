@@ -1,0 +1,95 @@
+import { normalizeCity } from './location.ts';
+import type { Place, Profile, Region, Role, Seniority } from './types.ts';
+
+export type Eligibility = 'yes' | 'unclear' | 'no';
+
+const COVERS: Record<Region, string[]> = {
+  worldwide: [],
+  apac: ['IN', 'SG', 'JP', 'KR', 'CN', 'AU', 'NZ', 'PH', 'ID', 'VN'],
+  emea: ['GB', 'IE', 'DE', 'FR', 'NL', 'ES', 'PT', 'PL', 'RO', 'SE', 'DK', 'CH', 'RS', 'IL', 'AE'],
+  europe: ['GB', 'IE', 'DE', 'FR', 'NL', 'ES', 'PT', 'PL', 'RO', 'SE', 'DK', 'CH', 'RS'],
+  americas: ['US', 'CA', 'BR', 'MX', 'AR', 'CO'],
+  latam: ['BR', 'MX', 'AR', 'CO'],
+};
+
+/** Whether someone in the profile's countries could take the job at all. */
+export function eligibility(place: Place, profile: Pick<Profile, 'countries' | 'cities' | 'remote'>): Eligibility {
+  const named = place.countries.some((c) => profile.countries.includes(c));
+  if (profile.countries.length === 0) return 'yes';
+  if (place.workplace === 'remote') {
+    if (!profile.remote) return 'no';
+    if (named || place.regions.includes('worldwide')) return 'yes';
+    if (place.regions.some((r) => profile.countries.some((c) => COVERS[r].includes(c)))) return 'yes';
+    // "Remote" with nothing else said is common and often still restricted.
+    return place.countries.length || place.regions.length ? 'no' : 'unclear';
+  }
+  if (!named) return place.countries.length || place.regions.length ? 'no' : 'unclear';
+  if (profile.cities.length && place.cities.length) {
+    const wanted = profile.cities.map(normalizeCity);
+    return place.cities.some((c) => wanted.includes(c)) ? 'yes' : 'no';
+  }
+  return 'yes';
+}
+
+export interface MatchInput extends Place {
+  title: string;
+  skills: string[];
+  role: Role;
+  seniority: Seniority;
+  minYears: number | null;
+  postedAt: Date | null;
+}
+
+export interface Match {
+  score: number;
+  eligibility: Eligibility;
+  matched: string[];
+  missing: string[];
+  breakdown: { role: number; skills: number; experience: number; freshness: number; location: number };
+  notes: string[];
+}
+
+const ADJACENT: Role[] = ['fullstack', 'frontend', 'backend', 'software'];
+
+/** Deterministic 0-100 score. Returns null when the job should not be shown. */
+export function scoreJob(job: MatchInput, profile: Profile, now = new Date()): Match | null {
+  const where = eligibility(job, profile);
+  if (where === 'no') return null;
+  const title = job.title.toLowerCase();
+  if (profile.exclude.some((word) => word && title.includes(word.toLowerCase()))) return null;
+
+  const notes: string[] = [];
+  const matched = job.skills.filter((s) => profile.skills.includes(s));
+  const missing = job.skills.filter((s) => !profile.skills.includes(s));
+
+  let role = 0;
+  if (profile.roles.length === 0 || profile.roles.includes(job.role)) role = 30;
+  else if (ADJACENT.includes(job.role) && profile.roles.some((r) => ADJACENT.includes(r))) {
+    role = job.role === 'software' ? 24 : 15;
+  }
+
+  // Dividing by at least 4 stops a posting that names one skill scoring full marks.
+  const skills = Math.round((40 * matched.length) / Math.min(Math.max(job.skills.length, 4), 10));
+
+  let experience: number;
+  if (job.seniority === 'manager' || job.seniority === 'staff') experience = 0;
+  else if (job.minYears !== null) {
+    const gap = job.minYears - profile.years;
+    experience = gap <= 0 ? 20 : gap <= 1 ? 14 : gap <= 2 ? 7 : 0;
+    if (gap > 0) notes.push(`Asks for ${job.minYears}+ years`);
+  } else if (job.seniority === 'senior') experience = profile.years >= 4 ? 20 : 4;
+  else if (job.seniority === 'mid') experience = profile.years >= 2 ? 20 : 13;
+  else experience = 20;
+  if (['senior', 'staff', 'manager'].includes(job.seniority) && profile.years < 4) notes.push(`${job.seniority} level title`);
+
+  const age = job.postedAt ? (now.getTime() - job.postedAt.getTime()) / 86_400_000 : Infinity;
+  const freshness = age <= 3 ? 10 : age <= 14 ? 6 : age <= 30 ? 3 : 0;
+
+  const location = where === 'unclear' ? -8 : 0;
+  if (where === 'unclear') notes.push('Posting does not say which countries can apply');
+
+  // A role the person did not ask for should not rank on recency alone.
+  const raw = role + Math.min(skills, 40) + experience + freshness + location;
+  const score = Math.max(0, Math.min(100, role === 0 ? Math.round(raw / 2) : raw));
+  return { score, eligibility: where, matched, missing, breakdown: { role, skills: Math.min(skills, 40), experience, freshness, location }, notes };
+}

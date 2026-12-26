@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: rolesift-api
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile
+    startCommand: pnpm --filter @rolesift/api start
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_VERSION, value: "22" }
+      - { key: NODE_ENV, value: production }
+      - { key: DATABASE_URL, sync: false }
+      - { key: WEB_ORIGIN, sync: false }
+      - { key: TELEGRAM_BOT_TOKEN, sync: false }
+      - { key: TELEGRAM_BOT_NAME, sync: false }
+      - { key: TELEGRAM_WEBHOOK_SECRET, sync: false }

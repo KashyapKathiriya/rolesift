@@ -1,0 +1,15 @@
+{
+  "name": "@rolesift/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "ingest": "tsx src/main.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@rolesift/core": "workspace:*",
+    "@rolesift/db": "workspace:*",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  }
+}
