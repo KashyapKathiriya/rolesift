@@ -34,7 +34,9 @@ The worker and the API never call each other. They share a database and the `cor
 
 **Sessions in the database.** An opaque random token, stored hashed. Sign-out and account deletion take effect at once, which a stateless JWT would not.
 
-**Excerpts, not copies.** The app shows the first part of a description and links to the company for the rest.
+**Excerpts, not copies.** The app shows part of a description and links to the company for the rest. The excerpt starts at the first heading or sentence about the role, so it is not spent on the company introduction. This is pattern matching and will sometimes miss.
+
+**Logos ship with the app.** Marks come from the `simple-icons` package, so no visitor request goes to a logo service. Companies it does not cover get initials.
 
 ## Known limits
 

@@ -14,6 +14,8 @@ describe('text and skills', () => {
     const body = `About us\nWe are great.\nWhat you'll do\n${'Build things. '.repeat(40)}`;
     expect(excerpt(body).startsWith("What you'll do")).toBe(true);
     expect(excerpt('No headings here.')).toBe('No headings here.');
+    const prose = `We are a great company.\nAs a Backend Engineer at Acme you will ship.\n${'Detail. '.repeat(60)}`;
+    expect(excerpt(prose).startsWith('As a Backend Engineer')).toBe(true);
   });
   it('finds skills without false positives from English words', () => {
     expect(extractSkills('We go to market fast and react to feedback. Join the rest of us.')).toEqual([]);

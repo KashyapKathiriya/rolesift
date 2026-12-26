@@ -28,13 +28,3 @@ export function Mark() {
     </svg>
   );
 }
-
-/** A company initial on a colour derived from its name, so no logos need fetching. */
-export function Monogram({ name, size = 44 }: { name: string; size?: number }) {
-  const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
-  return (
-    <span className="monogram" style={{ '--hue': hue, width: size, height: size, fontSize: size * 0.42 } as React.CSSProperties} aria-hidden="true">
-      {name.charAt(0).toUpperCase()}
-    </span>
-  );
-}

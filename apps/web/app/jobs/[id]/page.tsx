@@ -2,14 +2,20 @@
 
 import Link from 'next/link';
 import { use, useEffect, useState } from 'react';
-import { Icon, Monogram } from '@/components/Icon';
+import { CompanyMark } from '@/components/CompanyMark';
+import { Icon } from '@/components/Icon';
 import { SaveButton, Skills } from '@/components/JobItem';
 import { State } from '@/components/State';
 import { api, unwrap, useLoad } from '@/lib/api';
 import { age, ROLE_LABELS, salary } from '@/lib/format';
 import { readProfile } from '@/lib/profile';
 
-/** The excerpt is plain text; this only separates paragraphs from "- " lists. */
+// Short lines that introduce a section in most postings.
+const isHeading = (line: string) =>
+  line.length <= 70 && !/[.,;!?]$/.test(line)
+  && (line.endsWith(':') || /^(about|what|role|the |your |who |responsib|requirements|qualifications|candidate|expectations|nice to|key )/i.test(line));
+
+/** The excerpt is plain text; this only tells headings, paragraphs and "- " lists apart. */
 function Excerpt({ text }: { text: string }) {
   const blocks: { list: boolean; lines: string[] }[] = [];
   for (const line of text.split('\n')) {
@@ -23,7 +29,9 @@ function Excerpt({ text }: { text: string }) {
     <div className="excerpt">
       {blocks.map((b, i) => b.list
         ? <ul key={i}>{b.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
-        : <p key={i}>{b.lines[0]}</p>)}
+        : isHeading(b.lines[0]!)
+          ? <h3 key={i}>{b.lines[0]!.replace(/:$/, '')}</h3>
+          : <p key={i}>{b.lines[0]}</p>)}
     </div>
   );
 }
@@ -48,7 +56,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
     <article className="detail">
       <Link href="/" className="back"><Icon name="back" /> All jobs</Link>
       <header className="detail-head">
-        <Monogram name={job.company} size={56} />
+        <CompanyMark name={job.company} size={56} />
         <div><p>{job.company}</p><h1>{job.title}</h1></div>
       </header>
       {job.closed && <p className="notice bad">This posting is no longer on the company&apos;s board.</p>}
@@ -67,7 +75,7 @@ export default function JobPage({ params }: { params: Promise<{ id: string }> })
             </section>
           )}
           <section>
-            <h2>From the posting</h2>
+            {job.excerpt && <h2>From the posting</h2>}
             <Excerpt text={job.excerpt} />
             <a href={job.url} target="_blank" rel="noreferrer">Read the full posting <Icon name="arrow" size={14} /></a>
           </section>

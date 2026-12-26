@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Icon, Monogram } from '@/components/Icon';
+import { CompanyMark } from '@/components/CompanyMark';
+import { Icon } from '@/components/Icon';
 import { State } from '@/components/State';
 import { api, unwrap, useLoad, type Status } from '@/lib/api';
 import { age } from '@/lib/format';
@@ -62,7 +63,7 @@ export default function Tracker() {
                   {rows.map((a) => (
                     <li key={a.jobId} className="card">
                       <div className="head">
-                        <Monogram name={a.job.company} size={28} />
+                        <CompanyMark name={a.job.company} size={28} />
                         <span>{a.job.company}</span>
                         <button className="icon" onClick={() => void remove(a.jobId)} aria-label={`Remove ${a.job.title}`}><Icon name="close" size={14} /></button>
                       </div>

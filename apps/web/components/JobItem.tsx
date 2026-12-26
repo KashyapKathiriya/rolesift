@@ -5,7 +5,8 @@ import { useState } from 'react';
 import type { Job, Match } from '@/lib/api';
 import { age, salary } from '@/lib/format';
 import { save, unsave, useSaved } from '@/lib/saved';
-import { Icon, Monogram } from './Icon';
+import { CompanyMark } from './CompanyMark';
+import { Icon } from './Icon';
 
 export function SaveButton({ jobId, wide = false }: { jobId: string; wide?: boolean }) {
   const status = useSaved().get(jobId);
@@ -82,9 +83,9 @@ export function JobItem({ job, match }: { job: Job; match?: Match }) {
   const pay = salary(job.salary);
   return (
     <li className="job">
-      {match ? <ScoreRing score={match.score} /> : <Monogram name={job.company} />}
+      {match ? <ScoreRing score={match.score} /> : <CompanyMark name={job.company} />}
       <div className="body">
-        <p className="company">{job.company}<span>{age(job.postedAt)}</span></p>
+        <p className="company">{match && <CompanyMark name={job.company} size={22} />}{job.company}<span>{age(job.postedAt)}</span></p>
         <h3><Link href={`/jobs/${job.id}`}>{job.title}</Link></h3>
         <p className="meta">
           {where && <span><Icon name="pin" size={14} />{where}</span>}

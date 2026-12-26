@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
-import { Icon, Monogram } from '@/components/Icon';
+import { CompanyMark } from '@/components/CompanyMark';
+import { Icon } from '@/components/Icon';
 import { JobItem } from '@/components/JobItem';
 import { Pager, State } from '@/components/State';
 import { api, unwrap, useLoad, type Role } from '@/lib/api';
@@ -23,7 +24,7 @@ function Newest() {
         {latest.data.items.map((job) => (
           <li key={job.id}>
             <Link href={`/jobs/${job.id}`}>
-              <Monogram name={job.company} size={34} />
+              <CompanyMark name={job.company} size={34} />
               <span><strong>{job.title}</strong>{job.company}, {age(job.postedAt)}</span>
             </Link>
           </li>
@@ -61,10 +62,7 @@ function Browse() {
     },
   })));
 
-  const quick: [string, Record<string, string>][] = [
-    ['In India', { country: 'IN' }], ['Remote', { remote: '1' }], ['Full stack', { role: 'fullstack' }],
-    ['Frontend', { role: 'frontend' }], ['Backend', { role: 'backend' }],
-  ];
+  const quick: [string, string, string][] = [['In India', 'country', 'IN'], ['Remote', 'remote', '1']];
   const filtered = [...params.keys()].some((k) => k !== 'page');
 
   return (
@@ -94,8 +92,7 @@ function Browse() {
           <button className="button">Search</button>
         </div>
         <div className="filters">
-          {quick.map(([label, change]) => {
-            const [key, value] = Object.entries(change)[0]!;
+          {quick.map(([label, key, value]) => {
             const on = get(key) === value;
             return <button type="button" key={label} className="chip" aria-pressed={on} onClick={() => set({ [key]: on ? '' : value })}>{label}</button>;
           })}

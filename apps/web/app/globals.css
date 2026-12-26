@@ -113,6 +113,9 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .apply:hover { text-decoration: underline; }
 .monogram { display: inline-grid; place-items: center; flex: none; border-radius: 28%; font-weight: 650; background: hsl(var(--hue) 48% 91%); color: hsl(var(--hue) 55% 28%); }
 @media (prefers-color-scheme: dark) { .monogram { background: hsl(var(--hue) 28% 19%); color: hsl(var(--hue) 62% 78%); } }
+.monogram.logo { background: #fff; border: 1px solid var(--line); }
+.monogram.logo svg { width: 56%; height: 56%; }
+.company { align-items: center; }
 .skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; font: 12px var(--mono); }
 .skills li { display: inline-flex; align-items: center; gap: 4px; background: var(--sunken); border: 1px solid transparent; border-radius: 6px; padding: 2px 8px; }
 .skills li.hit { background: var(--accent-soft); color: var(--accent-ink); }
@@ -177,6 +180,8 @@ legend { margin-bottom: 7px; padding: 0; }
 .main section > h2 { font-size: 18px; margin-bottom: 6px; }
 .excerpt { margin-bottom: 14px; }
 .excerpt p { margin-top: 10px; }
+.excerpt h3 { font-size: 15px; margin-top: 20px; }
+.excerpt h3:first-child { margin-top: 8px; }
 .excerpt ul { list-style: disc; padding-left: 20px; margin-top: 8px; }
 .main a svg { vertical-align: -2px; }
 
@@ -250,7 +255,8 @@ legend { margin-bottom: 7px; padding: 0; }
   .selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; gap: 6px; }
   .filters select { width: 100%; max-width: none; padding-inline: 6px; }
   .job { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 14px; }
-  .job .monogram { width: 34px !important; height: 34px !important; font-size: 15px !important; }
+  .job > .monogram { width: 34px !important; height: 34px !important; }
+  .job > .monogram:not(.logo) { font-size: 13px !important; }
   .job .ring { width: 42px !important; height: 42px !important; }
   .job .ring strong { font-size: 13px; }
   .job .actions { grid-column: 1 / -1; flex-direction: row; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
