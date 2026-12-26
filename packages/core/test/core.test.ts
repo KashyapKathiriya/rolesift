@@ -27,6 +27,11 @@ describe('location', () => {
     expect(parsePlace(['Bangalore, IN'], 'unknown')).toMatchObject({ workplace: 'onsite', countries: ['IN'], cities: ['bengaluru'] });
     expect(parsePlace(['Indianapolis, IN'], 'unknown').countries).toEqual(['US']);
   });
+  it('knows US states and treats "Distributed" as remote', () => {
+    expect(parsePlace(['Bellevue, Washington'], 'unknown').countries).toEqual(['US']);
+    expect(parsePlace(['Distributed'], 'unknown').workplace).toBe('remote');
+    expect(parsePlace(['Remote - AZ'], 'unknown').countries).toEqual(['US']);
+  });
   it.each([
     ['Remote - India', 'yes'], ['Remote, APAC', 'yes'], ['Remote - Anywhere', 'yes'],
     ['Remote - US', 'no'], ['Remote (EMEA)', 'no'], ['Remote', 'unclear'],
@@ -42,6 +47,8 @@ describe('classification', () => {
     expect(classifyRole('Solutions Engineer')).toBe('other');
     expect(classifySeniority('Member of Technical Staff')).toBe('mid');
     expect(classifySeniority('Software Engineer I')).toBe('junior');
+    expect(classifyRole('Senior Java Engineer - Distributed Systems')).toBe('software');
+    expect(classifyRole('Events Manager, Developer Platform')).toBe('other');
   });
   it('takes the gating experience figure', () => {
     expect(extractMinYears('5+ years of professional experience. 2+ years experience with React.')).toBe(5);
@@ -65,7 +72,7 @@ describe('scoring', () => {
     expect(m.missing).toEqual(['AWS']);
   });
   it('ranks a senior role well below', () => {
-    expect(scoreJob({ ...job, seniority: 'senior', minYears: 6 }, me)!.score).toBeLessThan(75);
+    expect(scoreJob({ ...job, seniority: 'senior', minYears: 6 }, me)!.score).toBeLessThanOrEqual(50);
   });
   it('hides ineligible and excluded jobs', () => {
     expect(scoreJob({ ...job, countries: ['US'] }, me)).toBeNull();

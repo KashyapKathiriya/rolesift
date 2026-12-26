@@ -5,11 +5,11 @@ export type Eligibility = 'yes' | 'unclear' | 'no';
 
 const COVERS: Record<Region, string[]> = {
   worldwide: [],
-  apac: ['IN', 'SG', 'JP', 'KR', 'CN', 'AU', 'NZ', 'PH', 'ID', 'VN'],
-  emea: ['GB', 'IE', 'DE', 'FR', 'NL', 'ES', 'PT', 'PL', 'RO', 'SE', 'DK', 'CH', 'RS', 'IL', 'AE'],
-  europe: ['GB', 'IE', 'DE', 'FR', 'NL', 'ES', 'PT', 'PL', 'RO', 'SE', 'DK', 'CH', 'RS'],
-  americas: ['US', 'CA', 'BR', 'MX', 'AR', 'CO'],
-  latam: ['BR', 'MX', 'AR', 'CO'],
+  apac: ['IN', 'SG', 'JP', 'KR', 'CN', 'AU', 'NZ', 'PH', 'ID', 'VN', 'TW', 'HK', 'MY', 'TH', 'PK', 'BD', 'LK'],
+  emea: ['GB', 'IE', 'DE', 'FR', 'NL', 'ES', 'PT', 'PL', 'RO', 'SE', 'DK', 'CH', 'RS', 'IL', 'AE', 'GR', 'NO', 'FI', 'IT', 'HU', 'CZ', 'AT', 'BE', 'LU', 'EE', 'LT', 'BG', 'UA', 'TR', 'ZA', 'EG', 'NG', 'KE', 'SA', 'QA'],
+  europe: ['GB', 'IE', 'DE', 'FR', 'NL', 'ES', 'PT', 'PL', 'RO', 'SE', 'DK', 'CH', 'RS', 'GR', 'NO', 'FI', 'IT', 'HU', 'CZ', 'AT', 'BE', 'LU', 'EE', 'LT', 'BG', 'UA'],
+  americas: ['US', 'CA', 'BR', 'MX', 'AR', 'CO', 'CR', 'CL', 'PE'],
+  latam: ['BR', 'MX', 'AR', 'CO', 'CR', 'CL', 'PE'],
 };
 
 /** Whether someone in the profile's countries could take the job at all. */
@@ -49,6 +49,7 @@ export interface Match {
   notes: string[];
 }
 
+const OUT_OF_REACH = 50;
 const ADJACENT: Role[] = ['fullstack', 'frontend', 'backend', 'software'];
 
 /** Deterministic 0-100 score. Returns null when the job should not be shown. */
@@ -80,7 +81,8 @@ export function scoreJob(job: MatchInput, profile: Profile, now = new Date()): M
   } else if (job.seniority === 'senior') experience = profile.years >= 4 ? 20 : 4;
   else if (job.seniority === 'mid') experience = profile.years >= 2 ? 20 : 13;
   else experience = 20;
-  if (['senior', 'staff', 'manager'].includes(job.seniority) && profile.years < 4) notes.push(`${job.seniority} level title`);
+  const senior = ['senior', 'staff', 'manager'].includes(job.seniority);
+  if (senior && profile.years < 4) notes.push(`${job.seniority} level title`);
 
   const age = job.postedAt ? (now.getTime() - job.postedAt.getTime()) / 86_400_000 : Infinity;
   const freshness = age <= 3 ? 10 : age <= 14 ? 6 : age <= 30 ? 3 : 0;
@@ -90,6 +92,10 @@ export function scoreJob(job: MatchInput, profile: Profile, now = new Date()): M
 
   // A role the person did not ask for should not rank on recency alone.
   const raw = role + Math.min(skills, 40) + experience + freshness + location;
-  const score = Math.max(0, Math.min(100, role === 0 ? Math.round(raw / 2) : raw));
+  // Matching skills cannot make up for a level far above the person's: cap those.
+  const outOfReach = (job.minYears !== null && job.minYears - profile.years >= 3)
+    || (job.minYears === null && senior && profile.years < 3)
+    || ((job.seniority === 'staff' || job.seniority === 'manager') && profile.years < 4);
+  const score = Math.max(0, Math.min(outOfReach ? OUT_OF_REACH : 100, role === 0 ? Math.round(raw / 2) : raw));
   return { score, eligibility: where, matched, missing, breakdown: { role, skills: Math.min(skills, 40), experience, freshness, location }, notes };
 }

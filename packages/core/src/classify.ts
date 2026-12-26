@@ -1,6 +1,6 @@
 import type { Role, Seniority } from './types.ts';
 
-const NON_ENGINEERING = /\b(sales|account executive|recruit(er|ing)|marketing|customer success|solutions? (engineer|architect|consultant)|support|counsel|legal|finance|accountant|designer|product manager|program manager|analyst|partner|writer|hr|talent)\b/i;
+const NON_ENGINEERING = /\b(sales|account executive|recruit(er|ing)|marketing|customer success|solutions? (engineer|architect|consultant)|support|counsel|legal|finance|accountant|designer|product manager|program manager|analyst|partner|writer|hr|talent|events? manager|developer (advocate|advocacy|relations|experience advocate|marketing|community|education)|customer engineer|technical support|hardware|mechanical|electrical|optical)\b/i;
 
 const ROLE_PATTERNS: [Role, RegExp][] = [
   ['fullstack', /\bfull[- ]?stack\b/i],
@@ -10,7 +10,8 @@ const ROLE_PATTERNS: [Role, RegExp][] = [
   ['ml', /\b(machine learning|ML|AI|deep learning|research) (engineer|scientist)\b/i],
   ['data', /\bdata (engineer|scientist|platform)\b|\banalytics engineer\b/i],
   ['devops', /\b(devops|SRE|site reliability|infrastructure|platform|cloud|security) engineer\b/i],
-  ['software', /\b(software|product|application) (engineer|developer|development)\b|\bSDE\b|\bSWE\b|\bmember of technical staff\b|\bdeveloper\b/i],
+  ['software', /\b(software|product|application) (engineer|developer|development)\b|\bSDE\b|\bSWE\b|\bmember of technical staff\b|\bforward deployed (software )?engineer\b|\b(java|python|golang|go|rust|ruby|typescript|node(\.js)?|react|kernel|distributed systems|systems|applications?) (software )?engineer\b|\bdeveloper\b(?!\s+(platform|programs?|tools marketing))/i],
+  ['software', /c\+\+ (software )?engineer\b/i],
 ];
 
 export function classifyRole(title: string): Role {

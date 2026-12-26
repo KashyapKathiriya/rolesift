@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { decodeEntities, htmlToText, type RawPosting, type Source, type Workplace } from '@rolesift/core';
+import { decodeEntities, htmlToText, parsePlace, type RawPosting, type Source, type Workplace } from '@rolesift/core';
 
 /*
  * One adapter per job board vendor. Each validates the response with zod so a
@@ -81,6 +81,11 @@ const date = (value: string | number | null | undefined) => {
 
 const list = (...values: (string | null | undefined)[]) => values.filter((v): v is string => Boolean(v?.trim()));
 
+const namesPlace = (value: string) => {
+  const place = parsePlace([value], 'unknown');
+  return place.countries.length > 0 || place.regions.length > 0;
+};
+
 export interface Adapter {
   url(board: string): string;
   parse(body: unknown): RawPosting[];
@@ -98,10 +103,13 @@ export const adapters: Record<Source, Adapter> = {
         title: j.title,
         url: j.absolute_url,
         applyUrl: j.absolute_url,
-        // Offices are only consulted when the posting's own location names no place,
-        // because companies often attach every office to every job.
-        locations: primary && !/^(remote|hybrid)$/i.test(primary.trim()) ? [primary] : list(primary, ...offices),
-        workplaceHint: 'unknown' as const,
+        // Offices are consulted only when the posting's own location names no place
+        // ("Hybrid", "Distributed"), because companies often attach every office to every job.
+        locations: primary && namesPlace(primary) ? [primary] : list(primary, ...offices),
+        // A bare "Hybrid" or "Distributed" says how, and the offices then say where.
+        workplaceHint: /^hybrid$/i.test(primary?.trim() ?? '') ? 'hybrid'
+          : /^(distributed|remote)$/i.test(primary?.trim() ?? '') ? 'remote'
+          : /^in[- ]office$/i.test(primary?.trim() ?? '') ? 'onsite' : 'unknown',
         countryHints: [],
         department: j.departments?.[0]?.name ?? null,
         employmentType: null,

@@ -20,7 +20,7 @@ The worker and the API never call each other. They share a database and the `cor
 
 **Deduplication by role.** Companies often post one role once per city. Postings from the same company with the same title (minus location suffixes) and the same opening 600 characters of description share a group key. Lists and alerts work on groups. The risk is merging two roles that really differ only further down the description.
 
-**Rules for matching, not a model.** Skills come from a dictionary and the score is a sum of five visible parts: role 30, skills 40, experience 20, freshness 10, and a location penalty. Every result can be explained and tested, it costs nothing per request, and no profile leaves the server. It misses skills phrased in unexpected ways.
+**Rules for matching, not a model.** Skills come from a dictionary and the score is a sum of five visible parts: role 30, skills 40, experience 20, freshness 10, and a location penalty. Roles three or more years above the person, or two levels up, are capped at 50 so skill overlap alone cannot rank them highly. Every result can be explained and tested, it costs nothing per request, and no profile leaves the server. It misses skills phrased in unexpected ways.
 
 **Location is a filter, not a score.** "Remote" often means remote within one country. Postings restricted to other places are removed. Postings that say only "Remote" are kept, marked, and pushed down.
 
