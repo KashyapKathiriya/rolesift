@@ -54,6 +54,10 @@ describe('api', () => {
     expect(body.items[0].locations.sort()).toEqual(['Bengaluru, India', 'Pune, India']);
   });
 
+  it('answers a liveness ping without touching the database', async () => {
+    expect((await call('GET', '/ping')).json()).toEqual({ ok: true });
+  });
+
   it('searches descriptions', async () => {
     expect((await call('GET', '/v1/jobs?q=kubernetes')).json().total).toBe(1);
     expect((await call('GET', `/v1/jobs?q=${encodeURIComponent("'; drop table jobs; --")}`)).statusCode).toBe(200);

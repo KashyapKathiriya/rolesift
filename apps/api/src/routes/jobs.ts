@@ -10,6 +10,10 @@ const page = z.coerce.number().int().min(1).max(500).default(1);
 const limit = z.coerce.number().int().min(1).max(50).default(20);
 
 export const jobRoutes = (sql: Sql): FastifyPluginAsyncZod => async (app) => {
+  // Liveness only. Hosts and uptime pingers call this often, and it must not wake
+  // the database: a free Neon compute that never sleeps runs out of its monthly hours.
+  app.get('/ping', { schema: { hide: true }, config: { rateLimit: false } }, async () => ({ ok: true }));
+
   app.get('/health', { schema: { response: { 200: s.ok } } }, async () => {
     await sql`SELECT 1`;
     return { ok: true as const };

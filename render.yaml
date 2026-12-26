@@ -3,9 +3,11 @@ services:
     name: rolesift-api
     runtime: node
     plan: free
+    # Pick the same region as the database. A region cannot be changed later.
+    region: singapore
     buildCommand: pnpm install --frozen-lockfile
     startCommand: pnpm --filter @rolesift/api start
-    healthCheckPath: /health
+    healthCheckPath: /ping
     envVars:
       - { key: NODE_VERSION, value: "22" }
       - { key: NODE_ENV, value: production }

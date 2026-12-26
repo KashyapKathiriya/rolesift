@@ -6,7 +6,8 @@ export type Sql = postgres.Sql;
 export function connect(url = process.env.DATABASE_URL): Sql {
   if (!url) throw new Error('DATABASE_URL is not set');
   // prepare:false keeps the client compatible with transaction-mode poolers such as Neon's.
-  return postgres(url, { max: 10, prepare: false, onnotice: () => {} });
+  // idle_timeout drops quiet connections before a suspended serverless database can leave them dead.
+  return postgres(url, { max: 10, prepare: false, idle_timeout: 60, onnotice: () => {} });
 }
 
 /** Applies every .sql file not yet recorded, each in its own transaction. */
