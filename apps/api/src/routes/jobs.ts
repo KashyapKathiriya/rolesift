@@ -78,11 +78,11 @@ export const jobRoutes = (sql: Sql): FastifyPluginAsyncZod => async (app) => {
   app.post('/v1/match', {
     config: { rateLimit: { max: 30, timeWindow: '1 minute' } },
     schema: {
-      body: z.object({ profile: s.profileInput, page: z.number().int().min(1).max(500).default(1), limit: z.number().int().min(1).max(50).default(20) }),
+      body: z.object({ profile: s.profileInput, page: z.number().int().min(1).max(500).default(1), limit: z.number().int().min(1).max(50).default(20), reachableOnly: z.boolean().default(false) }),
       response: { 200: s.matchPage },
     },
   }, async ({ body }) => {
-    const { total, items } = await matching(() => rankJobs(sql, body.profile, body.page, body.limit));
+    const { total, items } = await matching(() => rankJobs(sql, body.profile, body.page, body.limit, body.reachableOnly));
     return { total, items: items.map((i) => ({ job: toJob(i.row), match: i.match })) };
   });
 };

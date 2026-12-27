@@ -58,7 +58,10 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .notice.bad { background: var(--danger-soft); color: var(--danger); }
 .empty { text-align: center; padding: 56px 20px; border: 1px dashed var(--line-strong); border-radius: 16px; }
 .empty h2 { font-size: 18px; }
-.empty p { color: var(--muted); margin: 6px auto 16px; max-width: 44ch; }
+.empty h1 { font-size: 22px; }
+.empty p { color: var(--muted); margin: 6px auto 16px; max-width: 44ch; overflow-wrap: anywhere; }
+.skip { position: absolute; left: 12px; top: -60px; z-index: 20; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 14px; }
+.skip:focus { top: 10px; }
 .title { margin-bottom: 18px; }
 .title p { color: var(--muted); margin-top: 4px; }
 .row { display: flex; gap: 8px; align-items: center; }
@@ -79,6 +82,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .search { display: grid; gap: 12px; margin-bottom: 28px; }
 .query { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 14px; padding: 6px 6px 6px 16px; box-shadow: var(--shadow); color: var(--muted); }
 .query:focus-within { border-color: var(--accent); }
+.query > svg { flex: none; }
+.cta { margin-top: 18px; }
 .query input:not([type=checkbox]) { border: 0; background: none; padding: 8px 0; outline: none; color: var(--text); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .filters .spacer { flex: 1; }
@@ -93,7 +98,7 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .job:hover { border-color: var(--line-strong); transform: translateY(-1px); }
 .job .body { overflow-wrap: anywhere; }
 .company { display: flex; gap: 10px; font-size: 13px; font-weight: 550; color: var(--muted); }
-.company span { font-weight: 400; opacity: .8; }
+.company span { font-weight: 400; }
 .job h3 { margin-top: 2px; }
 .job h3 a { color: var(--text); text-decoration: none; }
 /* The whole card opens the job; buttons and disclosures sit above this layer. */
@@ -105,7 +110,8 @@ button.link { background: none; border: 0; padding: 0; color: var(--accent); cur
 .tag.remote { background: var(--accent-soft); color: var(--accent-ink); }
 .pay { font-family: var(--mono); font-size: 12.5px; color: var(--text); }
 .actions { display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; gap: 10px; }
-.save { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); border-radius: 9px; padding: 6px 11px; font-size: 13px; cursor: pointer; text-decoration: none; white-space: nowrap; text-transform: capitalize; }
+.save { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); border-radius: 9px; padding: 6px 11px; font-size: 13px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+a.save.on { text-transform: capitalize; }
 .save:hover { background: var(--sunken); }
 .save.on { color: var(--accent-ink); border-color: var(--accent); background: var(--accent-soft); }
 .save.wide { width: 100%; padding: 9px; font-size: 14px; }
@@ -203,6 +209,9 @@ legend { margin-bottom: 7px; padding: 0; }
 .column textarea, .column select { font-size: 13px; padding: 6px 9px; }
 .icon { margin-left: auto; background: none; border: 0; padding: 4px; cursor: pointer; color: var(--muted); border-radius: 6px; display: grid; }
 .icon:hover { background: var(--sunken); color: var(--danger); }
+.icon { min-width: 24px; min-height: 24px; place-items: center; }
+.icon.armed { color: var(--danger); font-size: 12px; font-weight: 600; padding: 2px 8px; }
+.apply, .why summary, .back, .removable button { min-height: 24px; }
 
 /* account */
 .auth { display: grid; grid-template-columns: 1fr 380px; gap: 56px; align-items: center; padding-top: 32px; }
@@ -245,7 +254,7 @@ legend { margin-bottom: 7px; padding: 0; }
   header nav a { padding: 6px 10px; }
   main.wrap { padding-top: 20px; }
   .stats { gap: 6px 18px; }
-  .stats .button { margin: 8px 0 0; width: 100%; }
+  .cta { width: 100%; }
   .query { padding-left: 12px; }
   .query .button { padding: 8px 12px; }
   /* Chips scroll sideways; the three menus stay visible on their own row. */
@@ -260,5 +269,15 @@ legend { margin-bottom: 7px; padding: 0; }
   .job .ring { width: 42px !important; height: 42px !important; }
   .job .ring strong { font-size: 13px; }
   .job .actions { grid-column: 1 / -1; flex-direction: row; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
+}
+/* Fingers need bigger targets than a mouse does. */
+@media (pointer: coarse) {
+  .button, .chip, .save, .apply, .back, .why summary, .removable button, .icon, select, header nav a { min-height: 40px; }
+  .chip, .why summary, header nav a { display: inline-flex; align-items: center; }
+  .apply, .back, .removable button { display: inline-flex; align-items: center; }
+  .icon { min-width: 40px; }
+}
+@media (max-width: 860px) {
+  .columns aside dl { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useSyncExternalStore } from 'react';
-import { api, unwrap, type Status } from './api';
+import { api, forgetLoaded, unwrap, type Status } from './api';
 
 // One shared copy of what the signed-in person tracks, so every card agrees.
 let state: ReadonlyMap<string, Status> = new Map();
@@ -11,6 +11,7 @@ const set = (next: Map<string, Status>) => { state = next; listeners.forEach((l)
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 export function resetSaved() {
+  forgetLoaded();
   loaded = false;
   set(new Map());
 }

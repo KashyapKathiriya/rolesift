@@ -90,7 +90,7 @@ export const accountRoutes = (sql: Sql, config: Config): FastifyPluginAsyncZod =
     readProfile((await requireUser(sql, request)).id));
 
   app.put('/v1/profile', {
-    schema: { body: s.profileInput.extend({ minScore: z.number().int().min(0).max(100).default(60) }), response: { 200: s.savedProfile, 401: s.error } },
+    schema: { body: s.profileInput.extend({ minScore: z.number().int().min(0).max(100).default(45) }), response: { 200: s.savedProfile, 401: s.error } },
   }, async (request) => {
     const user = await requireUser(sql, request);
     const p = request.body;

@@ -11,7 +11,10 @@ export const COUNTRIES: [string, string][] = [
 export function age(iso: string | null) {
   if (!iso) return '';
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days < 1) return 'today';
+  if (days < 1) {
+    const minutes = Math.max(1, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+    return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)}h ago`;
+  }
   if (days < 30) return `${days}d ago`;
   return new Date(iso).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 }

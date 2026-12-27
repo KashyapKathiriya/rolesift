@@ -1,10 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import { Icon } from '@/components/Icon';
 import { State } from '@/components/State';
 import { api, unwrap, useLoad } from '@/lib/api';
 import { resetSaved } from '@/lib/saved';
+import { clearProfile, readProfile, toBody } from '@/lib/profile';
 
 export default function Account() {
   const state = useLoad('account', async () => {
@@ -45,6 +47,10 @@ export default function Account() {
           const body = { email: String(data.get('email')), password: String(data.get('password')) };
           void act(async () => {
             await unwrap(api.POST(mode === 'login' ? '/v1/auth/login' : '/v1/auth/register', { body }));
+            // A profile filled in before signing up comes with the new account.
+            const local = readProfile();
+            if (mode === 'register' && local.skills.length) await unwrap(api.PUT('/v1/profile', { body: { ...toBody(local), minScore: local.minScore } }));
+            resetSaved();
             state.reload();
           });
         }}>
@@ -70,6 +76,9 @@ export default function Account() {
         <h1>Account</h1>
         <p>Signed in as {user.email}</p>
       </div>
+      {profile.skills.length === 0 && (
+        <p className="notice">Alerts start once your profile has skills. <Link href="/matches">Add them now</Link></p>
+      )}
       <section className="card">
         <h2>Private feed</h2>
         <p>New roles scoring {profile.minScore} or higher are added after each hourly check. Paste this address into any feed reader.</p>
@@ -96,9 +105,9 @@ export default function Account() {
         <h2>Session and data</h2>
         <p>Deleting the account removes your profile, alerts and tracked applications.</p>
         <div className="row">
-          <button className="button ghost" disabled={busy} onClick={() => void act(async () => { await unwrap(api.POST('/v1/auth/logout')); state.reload(); })}>Sign out</button>
+          <button className="button ghost" disabled={busy} onClick={() => void act(async () => { await unwrap(api.POST('/v1/auth/logout')); clearProfile(); resetSaved(); state.reload(); })}>Sign out</button>
           <button className="button danger" disabled={busy} onClick={() => confirming
-            ? void act(async () => { await unwrap(api.DELETE('/v1/me')); setConfirming(false); state.reload(); })
+            ? void act(async () => { await unwrap(api.DELETE('/v1/me')); clearProfile(); resetSaved(); setConfirming(false); state.reload(); })
             : setConfirming(true)}>
             {confirming ? 'Press again to delete' : 'Delete account'}
           </button>

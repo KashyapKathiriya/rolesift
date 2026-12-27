@@ -267,6 +267,8 @@ export interface paths {
                         page?: number;
                         /** @default 20 */
                         limit?: number;
+                        /** @default false */
+                        reachableOnly?: boolean;
                     };
                 };
             };
@@ -309,6 +311,7 @@ export interface paths {
                                     score: number;
                                     /** @enum {string} */
                                     eligibility: "yes" | "unclear" | "no";
+                                    reachable: boolean;
                                     matched: string[];
                                     missing: string[];
                                     breakdown: {
@@ -639,7 +642,7 @@ export interface paths {
                         years?: number;
                         /** @default [] */
                         exclude?: string[];
-                        /** @default 60 */
+                        /** @default 45 */
                         minScore?: number;
                     };
                 };

@@ -1,86 +1,27 @@
-'use client';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { JobView, type Detail } from '@/components/JobView';
+import { fetchPublic } from '@/lib/server';
 
-import Link from 'next/link';
-import { use, useEffect, useState } from 'react';
-import { CompanyMark } from '@/components/CompanyMark';
-import { Icon } from '@/components/Icon';
-import { SaveButton, Skills } from '@/components/JobItem';
-import { State } from '@/components/State';
-import { api, unwrap, useLoad } from '@/lib/api';
-import { age, ROLE_LABELS, salary } from '@/lib/format';
-import { readProfile } from '@/lib/profile';
+type Props = { params: Promise<{ id: string }> };
 
-// Short lines that introduce a section in most postings.
-const isHeading = (line: string) =>
-  line.length <= 70 && !/[.,;!?]$/.test(line)
-  && (line.endsWith(':') || /^(about|what|role|the |your |who |responsib|requirements|qualifications|candidate|expectations|nice to|key )/i.test(line));
-
-/** The excerpt is plain text; this only tells headings, paragraphs and "- " lists apart. */
-function Excerpt({ text }: { text: string }) {
-  const blocks: { list: boolean; lines: string[] }[] = [];
-  for (const line of text.split('\n')) {
-    if (!line.trim()) continue;
-    const list = line.startsWith('- ');
-    const last = blocks.at(-1);
-    if (list && last?.list) last.lines.push(line.slice(2));
-    else blocks.push({ list, lines: [list ? line.slice(2) : line] });
-  }
-  return (
-    <div className="excerpt">
-      {blocks.map((b, i) => b.list
-        ? <ul key={i}>{b.lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
-        : isHeading(b.lines[0]!)
-          ? <h3 key={i}>{b.lines[0]!.replace(/:$/, '')}</h3>
-          : <p key={i}>{b.lines[0]}</p>)}
-    </div>
-  );
+async function load(params: Props['params']) {
+  const { id } = await params;
+  if (!/^\d{1,18}$/.test(id)) notFound();
+  const res = await fetchPublic<Detail>(`/v1/jobs/${id}`);
+  if (res.status === 404) notFound();
+  return { id, job: res.data };
 }
 
-export default function JobPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = use(params);
-  const state = useLoad(id, () => unwrap(api.GET('/v1/jobs/{id}', { params: { path: { id } } })));
-  const [mine, setMine] = useState<string[]>([]);
-  useEffect(() => setMine(readProfile().skills), []);
-  const job = state.data;
-  if (!job) return <State {...state} retry={state.reload} />;
-  const matched = job.skills.filter((s) => mine.includes(s));
-  const facts: [string, string][] = [
-    ['Location', job.locations.join(' · ')],
-    ['Workplace', { remote: 'Remote', hybrid: 'Hybrid', onsite: 'On site', unknown: '' }[job.workplace]],
-    ['Role', ROLE_LABELS[job.role] ?? ''],
-    ['Experience', job.minYears === null ? '' : `${job.minYears}+ years`],
-    ['Salary', salary(job.salary)],
-    ['Posted', age(job.postedAt)],
-  ];
-  return (
-    <article className="detail">
-      <Link href="/" className="back"><Icon name="back" /> All jobs</Link>
-      <header className="detail-head">
-        <CompanyMark name={job.company} size={56} />
-        <div><p>{job.company}</p><h1>{job.title}</h1></div>
-      </header>
-      {job.closed && <p className="notice bad">This posting is no longer on the company&apos;s board.</p>}
-      <div className="columns">
-        <aside className="card">
-          <dl>{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-          <a className="button block" href={job.applyUrl} target="_blank" rel="noreferrer">Apply on {job.company} <Icon name="arrow" size={15} /></a>
-          <SaveButton jobId={job.id} wide />
-        </aside>
-        <div className="main">
-          {job.skills.length > 0 && (
-            <section>
-              <h2>Skills mentioned</h2>
-              {mine.length > 0 && <p className="hint">You list {matched.length} of {job.skills.length}.</p>}
-              <Skills all={[...matched, ...job.skills.filter((s) => !matched.includes(s))]} matched={mine.length ? matched : undefined} max={40} />
-            </section>
-          )}
-          <section>
-            {job.excerpt && <h2>From the posting</h2>}
-            <Excerpt text={job.excerpt} />
-            <a href={job.url} target="_blank" rel="noreferrer">Read the full posting <Icon name="arrow" size={14} /></a>
-          </section>
-        </div>
-      </div>
-    </article>
-  );
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { job } = await load(params);
+  if (!job) return { title: 'Job' };
+  const title = `${job.title} at ${job.company}`;
+  const description = `${[job.locations.slice(0, 3).join(', '), job.skills.slice(0, 6).join(', ')].filter(Boolean).join('. ')}`;
+  return { title, description, openGraph: { title, description } };
+}
+
+export default async function Page({ params }: Props) {
+  const { id, job } = await load(params);
+  return <JobView id={id} initial={job} />;
 }

@@ -43,6 +43,8 @@ export interface MatchInput extends Place {
 export interface Match {
   score: number;
   eligibility: Eligibility;
+  /** False when the level asked for is far above the person's. */
+  reachable: boolean;
   matched: string[];
   missing: string[];
   /** Parts of the score. `adjustment` is what penalties took off, so the parts always add up to it. */
@@ -107,5 +109,5 @@ export function scoreJob(job: MatchInput, profile: Profile, now = new Date()): M
   // A role the person did not ask for should not rank on recency alone.
   const score = Math.max(0, Math.min(100, role === 0 ? Math.round(raw / 2) : raw));
   const adjustment = score - (role + parts.skills + experience + freshness + location);
-  return { score, eligibility: where, matched, missing, breakdown: { ...parts, adjustment }, notes };
+  return { score, eligibility: where, reachable: !outOfReach, matched, missing, breakdown: { ...parts, adjustment }, notes };
 }

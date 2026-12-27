@@ -621,6 +621,10 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 50
+                  },
+                  "reachableOnly": {
+                    "default": false,
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -790,6 +794,9 @@
                                   "no"
                                 ]
                               },
+                              "reachable": {
+                                "type": "boolean"
+                              },
                               "matched": {
                                 "type": "array",
                                 "items": {
@@ -844,6 +851,7 @@
                             "required": [
                               "score",
                               "eligibility",
+                              "reachable",
                               "matched",
                               "missing",
                               "breakdown",
@@ -1326,7 +1334,7 @@
                     }
                   },
                   "minScore": {
-                    "default": 60,
+                    "default": 45,
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 100

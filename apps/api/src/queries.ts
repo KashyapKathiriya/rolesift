@@ -45,12 +45,12 @@ export async function listJobs(sql: Sql, f: Filters): Promise<{ total: number; r
 }
 
 /** Scores every candidate, keeps the best posting per role, then pages. */
-export async function rankJobs(sql: Sql, profile: Profile, page: number, limit: number) {
+export async function rankJobs(sql: Sql, profile: Profile, page: number, limit: number, reachableOnly = false) {
   const best = new Map<string, { row: JobRow & { locations: string[] }; match: Match }>();
   const now = new Date();
   for (const row of await candidateJobs(sql, profile)) {
     const match = scoreJob(row, profile, now);
-    if (!match) continue;
+    if (!match || (reachableOnly && !match.reachable)) continue;
     const held = best.get(row.groupKey);
     if (!held) best.set(row.groupKey, { row: { ...row, locations: [row.locationRaw] }, match });
     else if (match.score > held.match.score) best.set(row.groupKey, { row: { ...row, locations: [row.locationRaw, ...held.row.locations] }, match });
