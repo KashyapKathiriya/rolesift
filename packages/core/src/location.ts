@@ -97,7 +97,7 @@ export function parsePlace(locations: string[], hint: Workplace, countryHints: s
   let saysHybrid = false;
 
   for (const segment of locations.flatMap((l) => l.split(/[;|•]|\s+or\s+/))) {
-    if (/\bremote\b|\bdistributed\b|\bwork from home\b/i.test(segment)) saysRemote = true;
+    if (/\bremote\b|\bdistributed\b|\bwork from home\b|\bhome[- ]based\b/i.test(segment)) saysRemote = true;
     if (/\bhybrid\b/i.test(segment)) saysHybrid = true;
     for (const [region, re] of REGIONS) if (re.test(segment)) regions.add(region);
     let found = false;

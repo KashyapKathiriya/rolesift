@@ -38,7 +38,7 @@ export const match = z.object({
   eligibility: z.enum(['yes', 'unclear', 'no']),
   matched: z.array(z.string()),
   missing: z.array(z.string()),
-  breakdown: z.object({ role: z.number(), skills: z.number(), experience: z.number(), freshness: z.number(), location: z.number() }),
+  breakdown: z.object({ role: z.number(), skills: z.number(), experience: z.number(), freshness: z.number(), location: z.number(), adjustment: z.number() }),
   notes: z.array(z.string()),
 });
 

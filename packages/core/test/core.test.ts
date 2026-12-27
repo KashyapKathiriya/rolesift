@@ -62,6 +62,18 @@ describe('classification', () => {
     expect(extractMinYears('We have been around for 12 years.')).toBeNull();
     expect(extractMinYears('1-3 years of experience')).toBe(1);
   });
+  it('reads requirements however they are written', () => {
+    expect(extractMinYears('3–6 years in backend engineering')).toBe(3);
+    expect(extractMinYears('At least five years developing web apps.')).toBe(5);
+    expect(extractMinYears('Experience: 3-15yrs')).toBe(3);
+    expect(extractMinYears('Over the last 17 years we have grown.')).toBeNull();
+  });
+  it('keeps engineers on teams named after other departments', () => {
+    expect(classifyRole('Full Stack Software Engineer - Codex for Finance')).toBe('fullstack');
+    expect(classifyRole('Recruiter, Software Engineering')).toBe('other');
+    expect(classifyRole('Area Collection Manager - Lending Collections (Frontend)')).toBe('other');
+    expect(classifySeniority('Software Development Engineer 3')).toBe('senior');
+  });
   it('strips city suffixes so reposts group together', () => {
     expect(baseTitle('Backend Engineer - Bengaluru')).toBe(baseTitle('Backend Engineer (Remote, India)'));
     expect(baseTitle('Software Engineer - Payments')).toBe('software engineer - payments');
@@ -80,6 +92,12 @@ describe('scoring', () => {
   });
   it('ranks a senior role well below', () => {
     expect(scoreJob({ ...job, seniority: 'senior', minYears: 6 }, me)!.score).toBeLessThanOrEqual(50);
+  });
+  it('shows parts that add up to the score', () => {
+    for (const j of [job, { ...job, minYears: 8 }, { ...job, role: 'data' as const }, { ...job, postedAt: new Date(0) }]) {
+      const m = scoreJob(j, me)!;
+      expect(Object.values(m.breakdown).reduce((a, b) => a + b, 0)).toBe(m.score);
+    }
   });
   it('hides ineligible and excluded jobs', () => {
     expect(scoreJob({ ...job, countries: ['US'] }, me)).toBeNull();

@@ -317,6 +317,7 @@ export interface paths {
                                         experience: number;
                                         freshness: number;
                                         location: number;
+                                        adjustment: number;
                                     };
                                     notes: string[];
                                 };

@@ -819,6 +819,9 @@
                                   },
                                   "location": {
                                     "type": "number"
+                                  },
+                                  "adjustment": {
+                                    "type": "number"
                                   }
                                 },
                                 "required": [
@@ -826,7 +829,8 @@
                                   "skills",
                                   "experience",
                                   "freshness",
-                                  "location"
+                                  "location",
+                                  "adjustment"
                                 ],
                                 "additionalProperties": false
                               },

@@ -71,6 +71,7 @@ function Why({ match }: { match: Match }) {
           </div>
         ))}
         {match.breakdown.location < 0 && <div><dt>Location unclear</dt><dd>{match.breakdown.location}</dd></div>}
+        {match.breakdown.adjustment < 0 && <div><dt>Penalty</dt><dd>{match.breakdown.adjustment}</dd></div>}
       </dl>
     </details>
   );

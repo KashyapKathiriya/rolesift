@@ -11,7 +11,7 @@ const DICTIONARY: Record<string, RegExp> = {
   Go: /\bgolang\b|\bGo\b(?=\s*(?:,|\/|\)|or\b|and\b))|(?:,|\/|\bin\b|\bwith\b)\s*Go\b(?![- ](?:to|the|live)\b)/,
   Rust: /\bRust\b/,
   Ruby: /\bruby\b/i,
-  'Ruby on Rails': /\brails\b/i,
+  'Ruby on Rails': /\bRuby on Rails\b|(?<!(payment|safety|guard)[ -])\bRails\b/,
   PHP: /\bPHP\b/i,
   'C++': /\bC\+\+/,
   'C#': /\bC#|\.NET\b/,
@@ -49,7 +49,7 @@ const DICTIONARY: Record<string, RegExp> = {
   Kafka: /\bkafka\b/i,
   RabbitMQ: /\brabbitmq\b/i,
   BullMQ: /\bbullmq\b/i,
-  Prisma: /\bPrisma\b/,
+  Prisma: /\bPrisma\b(?!\s+(Access|Cloud|SASE))/,
   AWS: /\bAWS\b|\bAmazon Web Services\b/,
   GCP: /\bGCP\b|\bGoogle Cloud\b/,
   Azure: /\bAzure\b/,
@@ -57,7 +57,7 @@ const DICTIONARY: Record<string, RegExp> = {
   Kubernetes: /\bkubernetes\b|\bk8s\b/i,
   Terraform: /\bterraform\b/i,
   'CI/CD': /\bCI\s?\/\s?CD\b|\bcontinuous (integration|delivery)\b/i,
-  Git: /\bgit(hub|lab)?\b/i,
+  Git: /\bgit\b|\bgithub (actions|workflows?)\b/i,
   Linux: /\blinux\b/i,
   LLMs: /\bLLMs?\b|\blarge language models?\b/i,
   RAG: /\bRAG\b|\bretrieval[- ]augmented\b/i,
@@ -83,6 +83,7 @@ export function canonicalSkill(input: string): string | null {
   if (!wanted) return null;
   const exact = SKILLS.find((s) => s.toLowerCase() === wanted.toLowerCase());
   if (exact) return exact;
+  if (/^git(hub|lab)$/i.test(wanted)) return 'Git';
   const bare = (s: string) => s.toLowerCase().replace(/[^a-z0-9+#]/g, '').replace(/js$/, '');
   return SKILLS.find((s) => bare(s) === bare(wanted)) ?? extractSkills(wanted)[0] ?? null;
 }
