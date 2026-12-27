@@ -1,6 +1,10 @@
 import { scoreJob, type Profile } from '@rolesift/core';
 import { candidateJobs, type Sql } from '@rolesift/db';
 
+// A job's first_seen_at is when its board's transaction began, which can precede the last check.
+// Looking a little further back is safe because an alert is recorded only once per role.
+const OVERLAP_MS = 10 * 60_000;
+
 /**
  * Scores jobs first seen since each profile was last checked and records the
  * ones over its threshold. The primary key on (user, group_key) means a role
@@ -14,7 +18,7 @@ export async function recordMatches(sql: Sql): Promise<number> {
   let recorded = 0;
   for (const profile of profiles) {
     const [{ now }] = await sql<[{ now: Date }]>`SELECT now() AS now`;
-    for (const job of await candidateJobs(sql, profile, profile.through)) {
+    for (const job of await candidateJobs(sql, profile, new Date(profile.through.getTime() - OVERLAP_MS))) {
       const match = scoreJob(job, profile);
       if (!match || match.score < profile.minScore) continue;
       const result = await sql`

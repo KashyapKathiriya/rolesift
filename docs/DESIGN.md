@@ -24,7 +24,7 @@ The worker and the API never call each other. They share a database and the `cor
 
 **Location is a filter, not a score.** "Remote" often means remote within one country. Postings restricted to other places are removed. Postings that say only "Remote" are kept, marked, and pushed down.
 
-**Coarse in SQL, exact in code.** SQL narrows by skill and role overlap (GIN indexes) and by country. The scoring function then runs over that set, and is the same function the alert worker uses. Scoring on every request is fine at this size; it would need precomputing for many more postings.
+**Coarse in SQL, exact in code.** SQL narrows by skill and role overlap and by country. The scoring function then runs over that set, and is the same function the alert worker uses. Scoring on every request is fine at this size; it would need precomputing for many more postings.
 
 **Postgres full-text search.** A generated `tsvector` column weights title over location over description. No separate search service to run or keep in sync.
 
@@ -41,7 +41,7 @@ The worker and the API never call each other. They share a database and the `cor
 ## Known limits
 
 - Emails are not verified and there is no password reset.
-- Rate limiting is in memory and keyed on a forwarded address, so it is a brake rather than a guarantee.
+- Rate limiting is in memory and keyed on a forwarded address, which a direct caller can forge. Concurrency caps on matching and password hashing, and a per-account limit on failed sign-ins, do not depend on it.
 - Paging uses `OFFSET`, which is fine for thousands of rows and not for millions.
 - The free API sleeps after 15 minutes idle and takes about a minute to wake.
 - Only companies that use Greenhouse, Lever or Ashby are covered.

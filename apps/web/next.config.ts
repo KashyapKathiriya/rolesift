@@ -1,6 +1,8 @@
 import type { NextConfig } from 'next';
 
-const api = process.env.API_URL ?? 'http://localhost:4000';
+// A Vercel build without API_URL would deploy a site whose every request fails.
+if (process.env.VERCEL && !process.env.API_URL) throw new Error('Set API_URL to the address of the API');
+const api = (process.env.API_URL ?? 'http://localhost:4000').replace(/\/+$/, '');
 
 const config: NextConfig = {
   // The browser talks to its own origin and Next forwards to the API. This keeps the

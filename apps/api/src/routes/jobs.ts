@@ -4,10 +4,13 @@ import { excerpt, ROLES, SKILLS } from '@rolesift/core';
 import { jobColumns, type JobRow, type Sql } from '@rolesift/db';
 import { listJobs, rankJobs } from '../queries.ts';
 import * as s from '../schemas.ts';
+import { limiter } from '../limit.ts';
 import { toJob } from '../serialize.ts';
 
 const page = z.coerce.number().int().min(1).max(500).default(1);
 const limit = z.coerce.number().int().min(1).max(50).default(20);
+
+const matching = limiter(4, 40);
 
 export const jobRoutes = (sql: Sql): FastifyPluginAsyncZod => async (app) => {
   // Liveness only. Hosts and uptime pingers call this often, and it must not wake
@@ -79,7 +82,7 @@ export const jobRoutes = (sql: Sql): FastifyPluginAsyncZod => async (app) => {
       response: { 200: s.matchPage },
     },
   }, async ({ body }) => {
-    const { total, items } = await rankJobs(sql, body.profile, body.page, body.limit);
+    const { total, items } = await matching(() => rankJobs(sql, body.profile, body.page, body.limit));
     return { total, items: items.map((i) => ({ job: toJob(i.row), match: i.match })) };
   });
 };

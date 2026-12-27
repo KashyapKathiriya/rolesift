@@ -1,14 +1,17 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { Sql } from '@rolesift/db';
+import { limiter } from './limit.ts';
 
 const COOKIE = 'rolesift_session';
 const TTL_MS = 30 * 86_400_000;
 
+const hashing = limiter(2, 20);
+
 const derive = (password: string, salt: Buffer) =>
-  new Promise<Buffer>((resolve, reject) =>
+  hashing(() => new Promise<Buffer>((resolve, reject) =>
     // N=2^15, r=8, p=1: memory-hard, about 32 MB per hash.
-    scrypt(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, key) => (e ? reject(e) : resolve(key))));
+    scrypt(password, salt, 32, { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }, (e, key) => (e ? reject(e) : resolve(key)))));
 
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);

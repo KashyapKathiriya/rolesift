@@ -36,6 +36,8 @@ export async function syncCompany(sql: Sql, company: Company, fetcher: FetchJson
     .map((p) => normalizePosting(company.name, p));
 
   return sql.begin(async (tx) => {
+    // A manual run overlapping the scheduled one waits its turn instead of deadlocking.
+    await tx`SELECT pg_advisory_xact_lock(${company.id})`;
     const existing = await tx<{ externalId: string; contentHash: string; closed: boolean }[]>`
       SELECT external_id AS "externalId", content_hash AS "contentHash", closed_at IS NOT NULL AS closed
       FROM jobs WHERE company_id = ${company.id}`;
@@ -46,17 +48,14 @@ export async function syncCompany(sql: Sql, company: Company, fetcher: FetchJson
     if (postings.length === 0 && open > 5) throw new Error(`board returned no jobs, ${open} were open`);
 
     const counts: Counts = { added: 0, updated: 0, closed: 0 };
-    const unchanged: string[] = [];
     for (const p of new Map(postings.map((x) => [x.externalId, x])).values()) {
       const before = known.get(p.externalId);
       if (before && before.contentHash === p.contentHash && !before.closed) {
-        unchanged.push(p.externalId);
         continue;
       }
       await upsert(tx as unknown as Sql, company.id, p);
       counts[before ? 'updated' : 'added']++;
     }
-    await tx`UPDATE jobs SET last_seen_at = now() WHERE company_id = ${company.id} AND external_id = ANY(${unchanged}::text[])`;
 
     const seen = postings.map((p) => p.externalId);
     const closed = await tx`
@@ -82,7 +81,7 @@ function upsert(sql: Sql, companyId: number, p: NormalizedPosting) {
   return sql`
     INSERT INTO jobs ${sql(row)}
     ON CONFLICT (company_id, external_id) DO UPDATE
-    SET ${sql(changes)}, last_seen_at = now(), closed_at = NULL`;
+    SET ${sql(changes)}, closed_at = NULL`;
 }
 
 /** Runs every active board with bounded concurrency. One failure never stops the rest. */

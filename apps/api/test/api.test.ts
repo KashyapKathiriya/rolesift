@@ -54,6 +54,26 @@ describe('api', () => {
     expect(body.items[0].locations.sort()).toEqual(['Bengaluru, India', 'Pune, India']);
   });
 
+  it('treats odd search text as text, not as a pattern', async () => {
+    for (const q of ['%5C', '%25', '_']) expect((await call('GET', `/v1/jobs?q=${q}`)).statusCode).toBe(200);
+    expect((await call('GET', '/v1/jobs?q=%25')).json().total).toBe(0);
+    expect((await call('GET', '/v1/jobs?q=a%00b')).statusCode).toBe(400);
+  });
+
+  it('searches a named skill by the skill, however it is spelled', async () => {
+    for (const q of ['nodejs', 'node.js', 'postgres']) expect((await call('GET', `/v1/jobs?q=${q}`)).json().total).toBe(1);
+  });
+
+  it('keeps the total on a page past the end', async () => {
+    expect((await call('GET', '/v1/jobs?page=9')).json()).toMatchObject({ items: [], total: 2 });
+  });
+
+  it('stops password guessing on one account from any address', async () => {
+    const guess = (i: number) => call('POST', '/v1/auth/login', { email: 'victim@example.com', password: 'wrong password here' }, { 'x-forwarded-for': `10.0.0.${i}` });
+    for (let i = 0; i < 10; i++) expect((await guess(i)).statusCode).toBe(401);
+    expect((await guess(11)).statusCode).toBe(429);
+  });
+
   it('answers a liveness ping without touching the database', async () => {
     expect((await call('GET', '/ping')).json()).toEqual({ ok: true });
   });

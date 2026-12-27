@@ -41,12 +41,21 @@ export const accountRoutes = (sql: Sql, config: Config): FastifyPluginAsyncZod =
 
   // A real hash to compare against when the email is unknown, so timing does not reveal accounts.
   const decoy = await hashPassword(token());
+  const failures = new Map<string, { count: number; until: number }>();
   app.post('/v1/auth/login', {
-    config: limited, schema: { body: credentials, response: { 200: me, 401: s.error } },
+    config: limited, schema: { body: credentials, response: { 200: me, 401: s.error, 429: s.error } },
   }, async ({ body }, reply) => {
+    const held = failures.get(body.email);
+    const recent = held && held.until > Date.now() ? held : undefined;
+    if (recent && recent.count >= 10) return reply.code(429).send({ error: 'Too many attempts. Try again in 15 minutes.' });
     const [user] = await sql<{ id: string; hash: string }[]>`SELECT id, password_hash AS hash FROM users WHERE email = ${body.email}`;
     const valid = await verifyPassword(body.password, user?.hash ?? decoy);
-    if (!user || !valid) return reply.code(401).send({ error: 'Email or password is wrong' });
+    if (!user || !valid) {
+      if (failures.size > 10_000) failures.clear();
+      failures.set(body.email, { count: (recent?.count ?? 0) + 1, until: recent?.until ?? Date.now() + 15 * 60_000 });
+      return reply.code(401).send({ error: 'Email or password is wrong' });
+    }
+    failures.delete(body.email);
     await startSession(sql, reply, user.id, config.secureCookies);
     return { email: body.email };
   });
@@ -86,7 +95,9 @@ export const accountRoutes = (sql: Sql, config: Config): FastifyPluginAsyncZod =
     const user = await requireUser(sql, request);
     const p = request.body;
     await sql`
-      UPDATE profiles SET skills = ${p.skills}, roles = ${p.roles}, countries = ${p.countries}, cities = ${p.cities},
+      UPDATE profiles SET
+        matched_through = CASE WHEN cardinality(skills) = 0 AND cardinality(roles) = 0 THEN now() ELSE matched_through END,
+        skills = ${p.skills}, roles = ${p.roles}, countries = ${p.countries}, cities = ${p.cities},
         remote = ${p.remote}, years = ${p.years}, exclude = ${p.exclude}, min_score = ${p.minScore}
       WHERE user_id = ${user.id}`;
     return readProfile(user.id);
@@ -128,7 +139,8 @@ export const accountRoutes = (sql: Sql, config: Config): FastifyPluginAsyncZod =
   app.post('/v1/telegram/webhook', { schema: { hide: true, body: z.unknown() } }, async (request, reply) => {
     const secret = String(request.headers['x-telegram-bot-api-secret-token'] ?? '');
     const expected = config.telegram?.webhookSecret ?? '';
-    if (!expected || secret.length !== expected.length || !timingSafeEqual(Buffer.from(secret), Buffer.from(expected))) {
+    const given = Buffer.from(secret), wanted = Buffer.from(expected);
+    if (!expected || given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
       return reply.code(403).send({ error: 'Forbidden' });
     }
     const update = z.object({ message: z.object({ text: z.string(), chat: z.object({ id: z.number() }) }) }).safeParse(request.body);

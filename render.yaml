@@ -6,7 +6,8 @@ services:
     # Pick the same region as the database. A region cannot be changed later.
     region: singapore
     buildCommand: pnpm install --frozen-lockfile
-    startCommand: pnpm --filter @rolesift/api start
+    # Node runs directly, so the shutdown signal reaches it and no memory goes to wrappers.
+    startCommand: cd apps/api && exec node --import tsx src/server.ts
     healthCheckPath: /ping
     envVars:
       - { key: NODE_VERSION, value: "22" }

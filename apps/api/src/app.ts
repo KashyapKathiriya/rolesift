@@ -20,7 +20,11 @@ export interface Config {
 }
 
 export async function buildApp(sql: Sql, config: Config) {
-  const app = Fastify({ logger: config.logger ?? false, trustProxy: true, bodyLimit: 64 * 1024 })
+  // A feed address is its own password, so it is kept out of request logs.
+  const logger = config.logger
+    ? { serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, url: r.url.replace(/^\/v1\/feed\/[^?]+/, '/v1/feed/[redacted]') }) } }
+    : false;
+  const app = Fastify({ logger, trustProxy: true, bodyLimit: 64 * 1024 })
     .withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -44,6 +48,8 @@ export async function buildApp(sql: Sql, config: Config) {
       const first = error.validation[0]!;
       return reply.code(400).send({ error: `${first.instancePath.slice(1) || 'request'}: ${first.message}` });
     }
+    // Postgres cannot store a NUL byte; that is bad input, not a server fault.
+    if ((error as { code?: string }).code === '22021') return reply.code(400).send({ error: 'That text contains characters that are not allowed' });
     if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: error.message });
     request.log.error(error);
     return reply.code(500).send({ error: 'Something went wrong' });
