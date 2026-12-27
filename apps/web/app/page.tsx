@@ -1,10 +1,22 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Browse, type Initial } from '@/components/Browse';
+import { JsonLd } from '@/components/JsonLd';
+import { listingMetadata } from '@/lib/search-meta';
 import { fetchPublic } from '@/lib/server';
+import { DESCRIPTION, SITE_URL } from '@/lib/site';
 
 const FILTERS = ['q', 'role', 'country', 'company', 'remote', 'page'];
 
-export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  return listingMetadata(await searchParams);
+}
+
+const website = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Rolesift', url: `${SITE_URL}/`, description: DESCRIPTION };
+
+export default async function Page({ searchParams }: Props) {
   const params = await searchParams;
   const query = new URLSearchParams();
   for (const key of FILTERS) {
@@ -16,5 +28,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     fetchPublic<NonNullable<Initial['jobs']>>(`/v1/jobs?${query}`),
     fetchPublic<NonNullable<Initial['newest']>>('/v1/jobs?country=IN&limit=3'),
   ]);
-  return <Suspense><Browse initial={{ meta: meta.data, jobs: jobs.data, newest: newest.data }} /></Suspense>;
+  return (
+    <>
+      <JsonLd data={website} />
+      <Suspense><Browse initial={{ meta: meta.data, jobs: jobs.data, newest: newest.data }} /></Suspense>
+    </>
+  );
 }

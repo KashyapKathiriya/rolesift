@@ -61,6 +61,16 @@ export const jobRoutes = (sql: Sql): FastifyPluginAsyncZod => async (app) => {
     return { total, items: rows.map(toJob) };
   });
 
+  // One id per open role, for the web app's sitemap. A sitemap file holds at most 50,000 addresses.
+  app.get('/v1/job-ids', {
+    schema: { response: { 200: z.object({ ids: z.array(z.string()) }) } },
+  }, async () => {
+    const rows = await sql<{ id: string }[]>`
+      SELECT max(id)::text AS id FROM jobs WHERE closed_at IS NULL AND role <> 'other'
+      GROUP BY group_key ORDER BY max(id) DESC LIMIT 45000`;
+    return { ids: rows.map((r) => r.id) };
+  });
+
   app.get('/v1/jobs/:id', {
     schema: {
       params: z.object({ id: z.string().regex(/^\d{1,18}$/) }),

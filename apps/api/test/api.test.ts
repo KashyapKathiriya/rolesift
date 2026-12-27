@@ -54,6 +54,12 @@ describe('api', () => {
     expect(body.items[0].locations.sort()).toEqual(['Bengaluru, India', 'Pune, India']);
   });
 
+  it('lists one id per open role for the sitemap', async () => {
+    const { ids } = (await call('GET', '/v1/job-ids')).json();
+    const { total } = (await call('GET', '/v1/jobs')).json();
+    expect(ids).toHaveLength(total);
+  });
+
   it('treats odd search text as text, not as a pattern', async () => {
     for (const q of ['%5C', '%25', '_']) expect((await call('GET', `/v1/jobs?q=${q}`)).statusCode).toBe(200);
     expect((await call('GET', '/v1/jobs?q=%25')).json().total).toBe(0);

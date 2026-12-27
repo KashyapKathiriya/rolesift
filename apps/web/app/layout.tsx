@@ -5,17 +5,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Mark } from '@/components/Icon';
 import { Nav } from '@/components/Nav';
+import { DESCRIPTION, SITE_URL } from '@/lib/site';
 import type { ReactNode } from 'react';
 
-const description = 'Engineering openings from company job boards, deduplicated and scored against your skills.';
-// Vercel sets this to the production domain, which makes share previews point at the right host.
-const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
-
 export const metadata: Metadata = {
-  metadataBase: new URL(host ? `https://${host}` : 'http://localhost:3000'),
+  metadataBase: new URL(SITE_URL),
+  applicationName: 'Rolesift',
   title: { default: 'Rolesift: openings from the source, ranked for you', template: '%s | Rolesift' },
-  description,
-  openGraph: { siteName: 'Rolesift', type: 'website', description },
+  description: DESCRIPTION,
+  openGraph: { siteName: 'Rolesift', type: 'website', description: DESCRIPTION },
   twitter: { card: 'summary_large_image' },
 };
 

@@ -14,13 +14,25 @@ async function load(params: Props['params']) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { job } = await load(params);
+  const { id, job } = await load(params);
   if (!job) return { title: 'Job' };
   const title = `${job.title} at ${job.company}`;
-  const description = `${[job.locations.slice(0, 3).join(', '), job.skills.slice(0, 6).join(', ')].filter(Boolean).join('. ')}`;
-  return { title, description, openGraph: { title, description } };
+  const where = job.locations.slice(0, 3).join(', ');
+  const skills = job.skills.slice(0, 6).join(', ');
+  const description = [`${title}${where ? ` in ${where}` : ''}.`, skills && `Skills: ${skills}.`].filter(Boolean).join(' ');
+  const url = `/jobs/${id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: 'website', siteName: 'Rolesift', url, title, description, images: '/opengraph-image' },
+    // A closed posting should drop out of search results.
+    ...(job.closed && { robots: { index: false, follow: true } }),
+  };
 }
 
+// No JobPosting markup on purpose: search engines require the full description and allow it only
+// for the employer's own posting. These pages show an excerpt and link to the company.
 export default async function Page({ params }: Props) {
   const { id, job } = await load(params);
   return <JobView id={id} initial={job} />;

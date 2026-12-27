@@ -18,6 +18,10 @@ const config: NextConfig = {
         { key: 'X-Frame-Options', value: 'DENY' },
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       ],
+    }, {
+      // API responses, feeds included, are data and not pages for search results.
+      source: '/api/:path*',
+      headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
     }];
   },
 };
