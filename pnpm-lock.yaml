@@ -57,6 +57,9 @@ importers:
       '@rolesift/worker':
         specifier: workspace:*
         version: link:../worker
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
 
   apps/web:
     dependencies:

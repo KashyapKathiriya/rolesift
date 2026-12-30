@@ -12,7 +12,7 @@ The worker and the API never call each other. They share a database and the `cor
 
 **A scheduled process, not a queue.** The work is one batch an hour over a few dozen boards. A queue and Redis would add a service that has no free always-on home and nothing to do for 59 minutes. Concurrency is bounded inside the process. If boards grew into the thousands, per-board jobs on a queue would be the next step.
 
-**GitHub Actions as the scheduler.** Render's free plan has web services only, and Vercel's Hobby cron runs once a day. The cost: scheduled workflows can start late, and GitHub disables them in a public repository after 60 days without activity.
+**GitHub Actions as the scheduler.** Vercel's Hobby cron runs once a day. The cost: scheduled workflows can start late, and GitHub disables them in a public repository after 60 days without activity.
 
 **Close, never delete on sight.** A posting missing from a successful fetch is marked closed, so a tracked application still has something to point at. A failed fetch closes nothing. An empty board that had more than five openings is treated as a failure. Closed, untracked rows are purged after 90 days.
 
@@ -43,5 +43,5 @@ The worker and the API never call each other. They share a database and the `cor
 - Emails are not verified and there is no password reset.
 - Rate limiting is in memory and keyed on a forwarded address, which a direct caller can forge. Concurrency caps on matching and password hashing, and a per-account limit on failed sign-ins, do not depend on it.
 - Paging uses `OFFSET`, which is fine for thousands of rows and not for millions.
-- The free API sleeps after 15 minutes idle and takes about a minute to wake.
+- As a serverless function the API takes a moment longer on the first request after a quiet spell, and its rate limits and concurrency caps apply per instance.
 - Only companies that use Greenhouse, Lever or Ashby are covered.

@@ -11,7 +11,7 @@ export function State({ loading, slow, error, retry }: { loading: boolean; slow:
   if (!loading) return null;
   return (
     <div role="status">
-      {slow && <p className="notice">Still loading. The API sleeps when nobody is using it, so the first request can take about a minute.</p>}
+      {slow && <p className="notice">Still loading. The first request after a quiet spell can take a little longer.</p>}
       <span className="sr">Loading</span>
       <ul className="jobs skeleton" aria-hidden="true">{[0, 1, 2, 3].map((i) => <li key={i} className="job"><i /><div><i /><i /><i /></div></li>)}</ul>
     </div>

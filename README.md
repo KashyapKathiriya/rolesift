@@ -39,31 +39,26 @@ After changing an API route, run `pnpm gen:client` and commit the result. CI fai
 
 ## Deploy on free tiers
 
-Do these in order. Each service has a free plan, and none of the steps needs code changes.
+Two Vercel projects from this one repository, with a Neon database. Neither step needs code changes.
 
-1. **Database ([Neon](https://console.neon.tech)).** Create a project with Postgres 16 or newer in AWS Singapore, the region `render.yaml` uses. Press Connect, keep connection pooling on and copy the whole string. It looks like `postgresql://user:pass@ep-name-pooler.region.aws.neon.tech/dbname?sslmode=require`.
+1. **Database (Neon).** In Vercel's Storage tab, add Neon from the marketplace (or create a project at [console.neon.tech](https://console.neon.tech)). Choose AWS Singapore, where the API runs. Copy the pooled connection string, the one with `-pooler` in the host name.
 2. **First ingest (GitHub).** In this repository go to Settings, Secrets and variables, Actions, and add `DATABASE_URL` with that string. Then open Actions, Ingest, Run workflow. It creates the schema and loads every board. The first run can take about 15 minutes because the runner is far from the database; if it is stopped, run it again and it carries on. The log ends with a line such as `{"added":7624,...,"failed":0}`.
-3. **API ([Render](https://dashboard.render.com/blueprints)).** Choose New, Blueprint, pick this repository. Render reads `render.yaml`. Set `DATABASE_URL` to the same string. Leave `WEB_ORIGIN` and the Telegram values empty for now. When it is live, `https://YOUR-API.onrender.com/health` returns `{"ok":true}`.
-4. **Frontend ([Vercel](https://vercel.com/new)).** Import the repository. Set Root Directory to `apps/web` and add the environment variable `API_URL` = `https://YOUR-API.onrender.com` (no trailing slash). Deploy.
-5. **Connect the two.** On Render set `WEB_ORIGIN` to the Vercel production domain (under the project's Domains, such as `https://name.vercel.app`, and the address you share), exactly, with `https://` and no trailing slash. Without it, sign-in and saving return 403.
-6. **Keep the API awake.** Add the `/ping` pinger described below, so a visitor does not wait a minute for the first page.
-7. **Check.** Open the Vercel address. The first load can take a minute while the API wakes. Create an account, save a role, and see it under Tracker.
+3. **API (first Vercel project).** Import the repository, set Root Directory to `apps/api` and add `DATABASE_URL`. Deploy. `https://YOUR-API.vercel.app/health` returns `{"ok":true}`.
+4. **Website (second Vercel project).** Import the repository again, set Root Directory to `apps/web` and add `API_URL` = `https://YOUR-API.vercel.app`. Deploy.
+5. **Connect the two.** On the API project add `WEB_ORIGIN` = the website's production domain (under the project's Domains, and the address you share), exactly, with `https://` and no trailing slash, then redeploy it. Without it, sign-in and saving return 403.
+6. **Check.** Open the website, create an account, save a role, and see it under Tracker.
 
-`API_URL` is read at build time, so redeploy on Vercel if you change it.
+`API_URL` is read at build time, so redeploy the website if you change it.
 
-### The sleeping API
-
-Render's free service stops after 15 idle minutes and takes about a minute to start again. To avoid that, have a free pinger such as [cron-job.org](https://cron-job.org) request `https://YOUR-API.onrender.com/ping` every 10 minutes.
-
-Use `/ping`, not `/health`. `/health` queries the database, and a Neon database that never idles would use up its free compute hours before the month ends. Render's free instance hours cover only one service kept awake per workspace.
+The API also runs as an ordinary Node server on any host (`pnpm --filter @rolesift/api start`); `render.yaml` sets that up on Render, whose free plan sleeps after 15 idle minutes. If you use it, ping `/ping`, not `/health`, to keep it awake: `/health` queries the database and would use up Neon's free compute hours.
 
 ### Telegram alerts (optional)
 
-Create a bot with [BotFather](https://t.me/BotFather). On Render set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME` (without `@`) and `TELEGRAM_WEBHOOK_SECRET` (any long random string of letters and digits). Add `TELEGRAM_BOT_TOKEN` as a repository secret too. Then register the webhook once:
+Create a bot with [BotFather](https://t.me/BotFather). On the API project set `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_NAME` (without `@`) and `TELEGRAM_WEBHOOK_SECRET` (any long random string of letters and digits). Add `TELEGRAM_BOT_TOKEN` as a repository secret too. Then register the webhook once:
 
 ```bash
 curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook" \
-  -d url=https://YOUR-API.onrender.com/v1/telegram/webhook \
+  -d url=https://YOUR-API.vercel.app/v1/telegram/webhook \
   -d secret_token="$TELEGRAM_WEBHOOK_SECRET"
 ```
 
